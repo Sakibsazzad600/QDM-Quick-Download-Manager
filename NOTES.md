@@ -41,8 +41,10 @@ tests/                      engine unit tests, e2e browser test (Chrome + extens
 
 1. Bump `__version__` in `app/fastdm/__init__.py` (the tag also overrides it during the build).
 2. Update `RELEASE_NOTES.md`.
-3. `git tag v1.2.3 && git push origin v1.2.3`. Actions builds `FastDM-Setup-1.2.3.exe`, a portable zip
-   and the extension zips, and publishes the release. Installed apps find it through the updater.
+3. On GitHub: Releases → Draft a new release → new tag `v1.2.3` on the branch with the code → Publish.
+   The `release: published` event makes Actions build `FastDM-Setup-1.2.3.exe`, a portable zip and the
+   extension zips and attach them to that release (takes ~10 min). Installed apps then find it through
+   the updater. (Claude sessions can push branches but not tags, so the owner publishes releases.)
 4. Firefox signing is optional: add repo secrets `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`
    (addons.mozilla.org → Developer Hub → API keys) to get a signed `.xpi` in each release.
 

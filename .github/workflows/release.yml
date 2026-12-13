@@ -2,8 +2,9 @@ name: Build & Release
 
 on:
   push:
-    tags: ["v*"]
     branches: ["main", "phase-*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +38,11 @@ jobs:
       - name: Work out the version
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
+            V="${{ github.event.release.tag_name }}"
+            V="${V#v}"
+            sed -i "s/^__version__ = .*/__version__ = \"$V\"/" app/fastdm/__init__.py
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             V="${GITHUB_REF#refs/tags/v}"
             sed -i "s/^__version__ = .*/__version__ = \"$V\"/" app/fastdm/__init__.py
           else
@@ -98,9 +103,10 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
           name: FastDM ${{ env.FASTDM_VERSION }}
           body_path: RELEASE_NOTES.md
           files: |

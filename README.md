@@ -68,4 +68,4 @@ python tools/build_extension.py            # build the extension into extension/
 cd tests && python -m unittest test_engine # engine tests
 ```
 
-Release: push a tag like `v1.0.1`. GitHub Actions then tests, builds the installer, and publishes the release. Details are in [NOTES.md](NOTES.md).
+Release: publish a GitHub release with a new tag like `v1.0.1`. GitHub Actions then builds the installer and attaches it to the release. Details are in [NOTES.md](NOTES.md).
