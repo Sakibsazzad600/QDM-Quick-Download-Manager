@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/icon-48.png" alt="" class="logo">
+    <div class="title">
+      <strong>FastDM</strong>
+      <span id="status" class="status"><i></i><span>Checking…</span></span>
+    </div>
+  </header>
+
+  <section class="card">
+    <label class="row switch">
+      <span><b>Catch downloads</b><small>Send browser downloads to FastDM</small></span>
+      <input type="checkbox" id="enabled"><span class="slider"></span>
+    </label>
+    <label class="row switch">
+      <span><b>Video button</b><small>Show “Download this video” on videos</small></span>
+      <input type="checkbox" id="videoButton"><span class="slider"></span>
+    </label>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <span>Videos on this page</span>
+      <span id="count" class="pill">0</span>
+    </div>
+    <div id="media" class="list"></div>
+    <button id="page" class="btn primary">Download video from this page</button>
+  </section>
+
+  <section class="actions">
+    <button id="links" class="btn">Download all links on this page</button>
+  </section>
+
+  <details>
+    <summary>Settings</summary>
+    <label class="row">
+      <span>App port</span>
+      <input type="number" id="port" min="1024" max="65535">
+    </label>
+    <p class="hint">Hold <kbd>Alt</kbd> while clicking a link to let the browser download it instead.</p>
+  </details>
+  <script src="popup.js"></script>
+</body>
+</html>

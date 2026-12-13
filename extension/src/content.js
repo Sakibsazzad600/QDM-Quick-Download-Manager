@@ -1,0 +1,183 @@
+/* FastDM content script: video download button, Alt+click bypass, link collector. */
+(() => {
+  "use strict";
+  if (window.__fastdmLoaded) return;
+  window.__fastdmLoaded = true;
+  const api = globalThis.browser ?? globalThis.chrome;
+  let enabled = true;
+
+  try {
+    api.storage.local.get({ videoButton: true }).then((s) => { enabled = s.videoButton !== false; });
+    api.storage.onChanged.addListener((c, area) => {
+      if (area === "local" && c.videoButton) {
+        enabled = c.videoButton.newValue !== false;
+        if (!enabled) hide();
+      }
+    });
+  } catch (e) { /* ignore */ }
+
+  // ------------------------------------------------ Alt+click = browser download
+  document.addEventListener("click", (e) => {
+    if (!e.altKey) return;
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (a) api.runtime.sendMessage({ type: "bypass" }).catch?.(() => {});
+  }, true);
+
+  // ---------------------------------------------------------- collect links
+  function collect(selectionOnly) {
+    const out = [];
+    const seen = new Set();
+    const sel = selectionOnly ? window.getSelection() : null;
+    const add = (url, text) => {
+      if (!url || !/^(https?|ftp):/i.test(url) || seen.has(url)) return;
+      seen.add(url);
+      out.push({ url, text: (text || "").replace(/\s+/g, " ").trim().slice(0, 140) });
+    };
+    for (const a of document.querySelectorAll("a[href]")) {
+      if (sel && !sel.containsNode(a, true)) continue;
+      add(a.href, a.download || a.textContent || a.title);
+    }
+    if (!selectionOnly) {
+      for (const m of document.querySelectorAll("video[src], audio[src], source[src]")) add(m.src, "media");
+    }
+    return out;
+  }
+
+  api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg && msg.type === "collectLinks") {
+      sendResponse({ links: collect(!!msg.selection) });
+    }
+    return false;
+  });
+
+  // ------------------------------------------------------------ video button
+  let host = null;
+  let btn = null;
+  let current = null;
+  let hideTimer = 0;
+  let overButton = false;
+
+  function build() {
+    if (host) return;
+    host = document.createElement("fastdm-video-button");
+    host.style.cssText = "all: initial; position: fixed; z-index: 2147483647; top: 0; left: 0; display: none;";
+    const root = host.attachShadow({ mode: "closed" });
+    root.innerHTML = `
+      <style>
+        button {
+          all: initial; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px;
+          height: 34px; padding: 0 14px 0 10px; border-radius: 17px; cursor: pointer;
+          font: 600 13px/1 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #fff;
+          background: linear-gradient(135deg, #3b82f6, #06b6d4);
+          box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.18);
+          transition: transform .12s ease, opacity .15s ease, filter .12s ease; opacity: .96;
+        }
+        button:hover { transform: translateY(-1px); filter: brightness(1.08); opacity: 1; }
+        button:active { transform: translateY(0); }
+        button.busy { filter: grayscale(.3) brightness(.9); }
+        svg { width: 18px; height: 18px; flex: none; }
+        .x { all: initial; margin-left: 6px; width: 18px; height: 18px; border-radius: 9px; display: inline-flex;
+             align-items: center; justify-content: center; color: rgba(255,255,255,.8); font: 700 13px/1 sans-serif; cursor: pointer; }
+        .x:hover { background: rgba(0,0,0,.2); color: #fff; }
+      </style>
+      <button title="Download this video with FastDM">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 4v10"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 16.5v1.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1.5"/>
+        </svg>
+        <span class="t">Download this video</span>
+        <span class="x" title="Hide">×</span>
+      </button>`;
+    btn = root.querySelector("button");
+    const label = root.querySelector(".t");
+    root.querySelector(".x").addEventListener("click", (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (current) current.__fastdmHidden = true;
+      hide();
+    });
+    btn.addEventListener("mouseenter", () => { overButton = true; clearTimeout(hideTimer); });
+    btn.addEventListener("mouseleave", () => { overButton = false; scheduleHide(); });
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (!current) return;
+      btn.classList.add("busy");
+      label.textContent = "Sending to FastDM…";
+      const src = current.currentSrc || current.src || "";
+      let res = null;
+      try {
+        res = await api.runtime.sendMessage({ type: "video", src, pageUrl: location.href, title: document.title });
+      } catch (err) { /* ignore */ }
+      label.textContent = res && res.ok ? "Sent to FastDM ✓" : (res && res.reason === "not-running" ? "Start FastDM first" : "Could not send");
+      setTimeout(() => { label.textContent = "Download this video"; btn.classList.remove("busy"); }, 2200);
+    });
+    (document.documentElement || document.body).appendChild(host);
+  }
+
+  function place(v) {
+    const r = v.getBoundingClientRect();
+    if (r.width < 220 || r.height < 120 || r.bottom < 0 || r.top > innerHeight) {
+      hide();
+      return;
+    }
+    build();
+    host.style.display = "block";
+    const w = host.getBoundingClientRect().width || 200;
+    const top = Math.max(6, r.top + 10);
+    const left = Math.min(innerWidth - w - 8, Math.max(6, r.right - w - 10));
+    host.style.top = `${top}px`;
+    host.style.left = `${left}px`;
+  }
+
+  function hide() {
+    if (host) host.style.display = "none";
+    current = null;
+  }
+
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { if (!overButton) hide(); }, 2500);
+  }
+
+  function videoAt(x, y) {
+    let best = null;
+    for (const v of document.querySelectorAll("video")) {
+      if (v.__fastdmHidden) continue;
+      const r = v.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width >= 220 && r.height >= 120) {
+        if (!best || r.width * r.height > best.r.width * best.r.height) best = { v, r };
+      }
+    }
+    return best ? best.v : null;
+  }
+
+  let lastMove = 0;
+  document.addEventListener("mousemove", (e) => {
+    if (!enabled) return;
+    const now = Date.now();
+    if (now - lastMove < 120) return;
+    lastMove = now;
+    const v = videoAt(e.clientX, e.clientY);
+    if (v) {
+      current = v;
+      place(v);
+      scheduleHide();
+    }
+  }, { passive: true, capture: true });
+
+  document.addEventListener("play", (e) => {
+    if (!enabled || !(e.target instanceof HTMLVideoElement) || e.target.__fastdmHidden) return;
+    current = e.target;
+    place(current);
+    scheduleHide();
+  }, true);
+
+  window.addEventListener("scroll", () => { if (current && host && host.style.display !== "none") place(current); }, { passive: true, capture: true });
+  window.addEventListener("resize", () => { if (current) place(current); }, { passive: true });
+  document.addEventListener("fullscreenchange", () => {
+    // keep the button inside the fullscreen element so it stays visible
+    if (!host) return;
+    const fs = document.fullscreenElement;
+    (fs && fs.tagName !== "VIDEO" ? fs : document.documentElement).appendChild(host);
+  });
+})();

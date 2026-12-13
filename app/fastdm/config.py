@@ -112,8 +112,7 @@ DEFAULTS = {
     "show_complete_dialog": True,
     "play_sound": True,
     "minimize_to_tray": True,
-    "start_with_windows": False,
-    "start_minimized": False,
+    "start_with_windows": True,
     "theme": "dark",  # dark | light
     "proxy_mode": "system",  # none | system | manual
     "proxy_type": "http",  # http | socks5

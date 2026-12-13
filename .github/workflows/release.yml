@@ -1,0 +1,109 @@
+name: Build & Release
+
+on:
+  push:
+    tags: ["v*"]
+    branches: ["main", "phase-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests PySocks
+      - name: Engine tests
+        run: cd tests && python -m unittest test_engine -v
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Work out the version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            V="${GITHUB_REF#refs/tags/v}"
+            sed -i "s/^__version__ = .*/__version__ = \"$V\"/" app/fastdm/__init__.py
+          else
+            V=$(python -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('app/fastdm/__init__.py').read()).group(1))")
+          fi
+          echo "FASTDM_VERSION=$V" >> "$GITHUB_ENV"
+          echo "Version $V"
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller==6.*
+
+      - name: Build browser extension
+        run: python tools/build_extension.py ${{ env.FASTDM_VERSION }}
+
+      - name: Build FastDM.exe
+        run: |
+          python tools/version_info.py ${{ env.FASTDM_VERSION }}
+          pyinstaller --noconfirm fastdm.spec
+
+      - name: Self-test the built app
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\FastDM\FastDM.exe" -ArgumentList "--selftest" -Wait -PassThru
+          Write-Host "exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DMyAppVersion=${{ env.FASTDM_VERSION }}" installer\fastdm.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Portable zip and extension zips
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist\FastDM\* -DestinationPath "dist\FastDM-Portable-${{ env.FASTDM_VERSION }}.zip"
+          Copy-Item extension\dist\*.zip dist\
+
+      - name: Sign Firefox extension (only if AMO keys are set)
+        if: ${{ env.AMO_JWT_ISSUER != '' }}
+        shell: bash
+        run: |
+          npx --yes web-ext sign --channel=unlisted --source-dir extension/dist/firefox --artifacts-dir dist/xpi \
+            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" || echo "Firefox signing failed"
+          cp dist/xpi/*.xpi "dist/FastDM-extension-firefox-${FASTDM_VERSION}.xpi" 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FastDM-${{ env.FASTDM_VERSION }}
+          path: |
+            dist/FastDM-Setup-*.exe
+            dist/FastDM-Portable-*.zip
+            dist/FastDM-extension-*
+          retention-days: 30
+
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: FastDM ${{ env.FASTDM_VERSION }}
+          body_path: RELEASE_NOTES.md
+          files: |
+            dist/FastDM-Setup-*.exe
+            dist/FastDM-Portable-*.zip
+            dist/FastDM-extension-*

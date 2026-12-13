@@ -89,11 +89,9 @@ class SettingsDialog(BaseDialog):
 
         # General
         w, lay, f = page("General")
-        self.start_win = QCheckBox("Start FastDM when Windows starts")
+        self.start_win = QCheckBox("Start FastDM (in the tray) when Windows starts")
         self.start_win.setChecked(bool(s.get("start_with_windows")))
         self.start_win.setEnabled(sys.platform.startswith("win"))
-        self.start_min = QCheckBox("Start minimized to the tray")
-        self.start_min.setChecked(bool(s.get("start_minimized")))
         self.tray = QCheckBox("Keep running in the tray when the window is closed")
         self.tray.setChecked(bool(s.get("minimize_to_tray")))
         self.clip = QCheckBox("Watch the clipboard for download links")
@@ -106,7 +104,7 @@ class SettingsDialog(BaseDialog):
         self.dup.setCurrentIndex({"ask": 0, "rename": 1, "overwrite": 2}.get(s.get("duplicate_action"), 0))
         self.updates = QCheckBox("Check for FastDM updates automatically")
         self.updates.setChecked(bool(s.get("check_app_updates")))
-        for cb in (self.start_win, self.start_min, self.tray, self.clip, self.updates):
+        for cb in (self.start_win, self.tray, self.clip, self.updates):
             f.addRow(cb)
         f.addRow(label("Theme", "Muted"), self.theme)
         f.addRow(label("If file exists", "Muted"), self.dup)
@@ -362,7 +360,6 @@ class SettingsDialog(BaseDialog):
         old_theme = s.get("theme")
         old_port = s.get("server_port")
         s.set("start_with_windows", self.start_win.isChecked())
-        s.set("start_minimized", self.start_min.isChecked())
         s.set("minimize_to_tray", self.tray.isChecked())
         s.set("clipboard_monitor", self.clip.isChecked())
         s.set("theme", "light" if self.theme.currentIndex() == 1 else "dark")

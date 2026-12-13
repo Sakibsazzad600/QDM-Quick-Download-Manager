@@ -42,7 +42,9 @@ class Handler(BaseHTTPRequestHandler):
                     self.end_headers()
                     return
         self.send_response(206 if partial else 200)
-        self.send_header("Content-Type", "application/octet-stream")
+        ctype = "text/html; charset=utf-8" if path.endswith(".html") else (
+            "video/mp4" if path.endswith(".mp4") else "application/octet-stream")
+        self.send_header("Content-Type", ctype)
         if path.endswith("cd"):
             self.send_header("Content-Disposition", "attachment; filename*=UTF-8''%E0%A6%AC%E0%A6%BE%E0%A6%82%E0%A6%B2%E0%A6%BE%20file.zip")
         if partial:

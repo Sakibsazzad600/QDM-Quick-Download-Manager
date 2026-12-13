@@ -845,11 +845,16 @@ class LinksDialog(BaseDialog):
         self.tree.setColumnWidth(1, 90)
         for ln in links:
             url = ln.get("url", "")
-            name = ln.get("name") or sanitize_filename(os.path.basename(urlparse(url).path) or url)
+            name = os.path.basename(urlparse(url).path) or ln.get("text") or url
+            if ln.get("text") and ln.get("text") != "media":
+                name_tip = ln["text"]
+            else:
+                name_tip = url
             cat = category_for(urlparse(url).path)
             row = QTreeWidgetItem([name, cat, url])
             row.setIcon(0, icons.icon(theme.CATEGORY_ICONS[cat], theme.CATEGORY_COLORS[cat]))
             row.setData(0, Qt.UserRole, ln)
+            row.setToolTip(0, name_tip)
             row.setFlags(row.flags() | Qt.ItemIsUserCheckable)
             row.setCheckState(0, Qt.Unchecked if cat == "Other" else Qt.Checked)
             self.tree.addTopLevelItem(row)

@@ -23,6 +23,8 @@ def main():
     from fastdm import APP_NAME, __version__
 
     args = [a for a in sys.argv[1:]]
+    if "--selftest" in args:
+        return selftest()
     minimized = "--minimized" in args
     url = next((a for a in args if a.startswith(("http://", "https://", "ftp://"))), "")
 
@@ -89,6 +91,44 @@ def main():
 
     sys.excepthook = excepthook
     return app.exec()
+
+
+def selftest():
+    """Used by the build pipeline: start the whole UI off-screen and exit."""
+    import tempfile
+
+    if not sys.platform.startswith("win"):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    os.environ["FASTDM_DATA_DIR"] = tempfile.mkdtemp()
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication(sys.argv)
+    from fastdm.app import Controller
+    from fastdm.config import Settings
+    from fastdm.ui import dialogs, queues_dialog, settings_dialog  # noqa: F401
+
+    s = Settings()
+    s["check_app_updates"] = False
+    s["server_port"] = 9699
+    s.save()
+    ctl = Controller(app)
+    ctl.show_window()
+    result = {"ok": False}
+
+    def finish():
+        from fastdm.ui.settings_dialog import SettingsDialog
+        from fastdm.ui.queues_dialog import QueuesDialog
+
+        SettingsDialog(ctl).close()
+        QueuesDialog(ctl).close()
+        result["ok"] = ctl.window.isVisible()
+        ctl.quit(force=True)
+
+    QTimer.singleShot(1500, finish)
+    app.exec()
+    print("SELFTEST", "OK" if result["ok"] else "FAILED")
+    return 0 if result["ok"] else 1
 
 
 if __name__ == "__main__":

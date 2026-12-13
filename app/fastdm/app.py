@@ -335,10 +335,9 @@ class Controller:
         return f"Not running: {self.server.error}"
 
     def extension_help(self):
-        folder = resource_path("extension")
-        alt = os.path.join(os.path.dirname(sys.executable), "extension")
-        if not folder.exists() and os.path.isdir(alt):
-            folder = alt
+        folder = os.path.join(os.path.dirname(sys.executable), "extension")
+        if not os.path.isdir(folder):
+            folder = str(resource_path("extension"))
         msg = QMessageBox(self.window)
         msg.setWindowTitle("Install the browser extension")
         msg.setIcon(QMessageBox.Information)

@@ -1,0 +1,66 @@
+# FastDM – developer notes
+
+Working notes so any future session can pick up where the last one stopped.
+
+## Layout
+
+```
+app/main.py                 entry point (single instance, --minimized, --selftest)
+app/fastdm/
+  __init__.py               version, repo name, extension port (9614)
+  config.py                 data paths (%APPDATA%\FastDM), Settings, categories, capture file types
+  models.py                 DownloadItem / Segment (+ statuses)
+  netutil.py                filename parsing, sizes, RateLimiter, session/headers/cookies
+  engine.py                 HttpDownloader: multi-connection segments, dynamic split, retries, resume
+  media.py                  MediaDownloader: yt-dlp + ffmpeg (auto-installed into %APPDATA%\FastDM\tools)
+  manager.py                DownloadManager: items, queues, scheduler, speed calc, virus scan, persistence
+  server.py                 127.0.0.1:9614 JSON API for the extension (/ping, /download, /batch)
+  updater.py                GitHub Releases update check + silent installer run
+  secure.py                 DPAPI encryption for saved passwords
+  app.py                    Controller: windows, tray, clipboard, dialogs flow, notifications
+  ui/                       PySide6 UI (theme.py = colours + QSS, table.py = list painting, dialogs…)
+extension/src/              MV3 extension (background.js, content.js, popup.*); built per browser by
+tools/build_extension.py    -> extension/dist/{chromium,firefox}
+installer/fastdm.iss        Inno Setup script
+fastdm.spec                 PyInstaller (one-folder build)
+.github/workflows/release.yml   tests + Windows build; publishes a release on tags v*
+tests/                      engine unit tests, e2e browser test (Chrome + extension), UI screenshots
+```
+
+## How the pieces talk
+
+* Extension → app: `POST http://127.0.0.1:9614/download` with url, referer, cookies, user agent and
+  `kind` (`file` = captured download, `link` = auto-detect, `page`/`stream` = yt-dlp).
+  Only requests without an Origin, or from extension origins, are accepted.
+* Video pages (YouTube etc., see `media.MEDIA_SITES`) and m3u8/mpd streams go to yt-dlp.
+  Everything else uses the built-in segmented HTTP engine.
+* `manager.tick()` runs every 500 ms on the GUI thread; worker threads only touch their item and
+  report back through a queue.
+
+## Releasing
+
+1. Bump `__version__` in `app/fastdm/__init__.py` (the tag also overrides it during the build).
+2. Update `RELEASE_NOTES.md`.
+3. `git tag v1.2.3 && git push origin v1.2.3`. Actions builds `FastDM-Setup-1.2.3.exe`, a portable zip
+   and the extension zips, and publishes the release. Installed apps find it through the updater.
+4. Firefox signing is optional: add repo secrets `AMO_JWT_ISSUER` / `AMO_JWT_SECRET`
+   (addons.mozilla.org → Developer Hub → API keys) to get a signed `.xpi` in each release.
+
+## Testing
+
+* `cd tests && python -m unittest test_engine` – downloads against a local range server (pause/resume,
+  retries, no-range servers, Content-Disposition, speed limit).
+* `xvfb-run python tests/e2e_browser.py` – real Chrome + extension + app: captured download,
+  video button, "download all links".
+* `python tests/screenshots.py /tmp/shots dark|light` – renders every window for a visual check.
+
+## Status / roadmap
+
+Phase 1 (done, v1.0.0): engine, UI, extension, video (yt-dlp), queues + scheduler, batch, clipboard,
+categories, speed limiter, proxy, site logins, virus scan, tray, auto-update.
+
+Next ideas, IDM features still missing:
+* Site Grabber (crawl a site and download files by type/depth)
+* ZIP preview (read the central directory with a Range request before downloading)
+* Synchronization queue (re-check finished files for newer versions)
+* Android APK (later, separate project, probably Flutter)

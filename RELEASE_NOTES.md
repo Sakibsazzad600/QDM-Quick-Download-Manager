@@ -1,0 +1,19 @@
+## FastDM 1.0.0 – first release
+
+**Install:** download `FastDM-Setup-1.0.0.exe` below and run it. If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+
+**Browser extension:** after installing, open Start menu → FastDM → *Browser extension folder*. In Chrome/Edge/Brave go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `chromium` folder.
+
+### What's inside
+- Multi-connection downloads (up to 32) with dynamic segmentation, pause/resume and automatic retries
+- Browser integration for Chrome, Edge, Brave, Opera and Firefox: download capture, right-click menu, "Download all links"
+- "Download this video" button: YouTube and 1000+ sites (powered by yt-dlp, which updates itself), quality choice, MP3, playlists, subtitles, HLS streams
+- Categories with their own folders, multiple queues, a scheduler (start/stop time, shut down when done)
+- Speed limiter, clipboard monitor, batch/pattern downloads, refresh expired links
+- Proxy (HTTP/SOCKS5), site logins (encrypted), virus scan after download
+- Dark and light themes, tray icon, notifications, automatic app updates
+
+### Assets
+- `FastDM-Setup-*.exe`: installer (recommended)
+- `FastDM-Portable-*.zip`: no-install version
+- `FastDM-extension-chromium-*.zip` / `-firefox-*.zip`: browser extension
