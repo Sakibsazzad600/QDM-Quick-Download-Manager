@@ -39,6 +39,8 @@ FastDM install করলে extension-এর folder-ও সাথে আসে: 
 | 📁 Categories | Video, Music, Compressed, Documents, Programs, Images: প্রতিটা আলাদা folder-এ যায়। |
 | 🗓 Queues & scheduler | একাধিক queue, নির্দিষ্ট সময়ে শুরু বা বন্ধ, প্রতিদিন বা একবার। শেষ হলে shutdown, sleep বা hibernate। |
 | 🐢 Speed limiter | মোট speed বা আলাদা আলাদা download-এর speed সীমিত রাখা যায়। |
+| 🕷 Site Grabber | একটা website scan করে নির্দিষ্ট ধরনের সব ফাইল (যেমন সব PDF বা সব video) খুঁজে বের করে। |
+| 🗜 ZIP preview | ZIP নামানোর আগেই ভেতরে কী আছে দেখা যায়, আর শুধু দরকারি ফাইলগুলো নামানো যায়। |
 | 📋 Clipboard monitor | Download link copy করলেই ধরে ফেলে। |
 | 📦 Batch download | অনেক link একসাথে, বা `file*.zip` ধরনের pattern (1 থেকে 100)। |
 | 🔐 Site logins & proxy | Login লাগে এমন সাইটের username/password (Windows দিয়ে encrypt করা), HTTP/SOCKS5 proxy। |

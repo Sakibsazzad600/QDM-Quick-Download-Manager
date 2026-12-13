@@ -9,7 +9,7 @@ import time
 import webbrowser
 from urllib.parse import urlparse
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
@@ -212,6 +212,7 @@ class Controller:
 
     def _run_dialog(self, dlg, item):
         dlg.setModal(False)
+        dlg.setWindowFlag(Qt.WindowStaysOnTopHint, True)
         self._open_dialogs += 1
 
         def finished(code):
@@ -431,6 +432,16 @@ class Controller:
             self.show_properties(item)
         elif clicked not in (open_btn, manual):
             item.awaiting_refresh = False
+
+    def grabber(self, url=""):
+        from .ui.tools_dialogs import GrabberDialog
+
+        GrabberDialog(self, self.window, url=url if isinstance(url, str) else "").exec()
+
+    def zip_preview(self, item, size=None):
+        from .ui.tools_dialogs import ZipPreviewDialog
+
+        ZipPreviewDialog(self, item, size or item.size, self.window).exec()
 
     def show_properties(self, item):
         PropertiesDialog(self, item, self.window).exec()

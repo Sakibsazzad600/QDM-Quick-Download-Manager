@@ -57,10 +57,9 @@ tests/                      engine unit tests, e2e browser test (Chrome + extens
 ## Status / roadmap
 
 Phase 1 (done, v1.0.0): engine, UI, extension, video (yt-dlp), queues + scheduler, batch, clipboard,
-categories, speed limiter, proxy, site logins, virus scan, tray, auto-update.
+categories, speed limiter, proxy, site logins, virus scan, tray, auto-update, Site Grabber
+(grabber.py), ZIP preview with single-file extraction (zippreview.py).
 
-Next ideas, IDM features still missing:
-* Site Grabber (crawl a site and download files by type/depth)
-* ZIP preview (read the central directory with a Range request before downloading)
+Next ideas:
 * Synchronization queue (re-check finished files for newer versions)
 * Android APK (later, separate project, probably Flutter)

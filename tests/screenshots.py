@@ -148,6 +148,11 @@ def run():
     md.show()
     shot(md, "media")
 
+    from fastdm.ui.tools_dialogs import GrabberDialog
+    gd = GrabberDialog(ctl, url="https://example.com/downloads/")
+    gd.show()
+    shot(gd, "grabber")
+
     # empty state
     w.sidebar.setCurrentRow(w.sidebar.count() - 1)
     w.proxy.set_mode("category", "Images")

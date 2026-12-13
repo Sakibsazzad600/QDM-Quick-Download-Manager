@@ -197,6 +197,9 @@ class DownloadInfoDialog(BaseDialog):
         later = button("Download later", "mdi6.clock-outline")
         later.setMenu(queue_menu(self, ctl.manager, self._later))
         self.buttons.addWidget(later)
+        self.zip_btn = button("Preview ZIP", "mdi6.zip-box-outline", slot=self._zip)
+        self.zip_btn.hide()
+        self.buttons.addWidget(self.zip_btn)
         self.buttons.addStretch()
         self.buttons.addWidget(button("Cancel", slot=self.reject))
         self.start_btn = button("Start download", "mdi6.download", "Primary", slot=self._now)
@@ -233,10 +236,16 @@ class DownloadInfoDialog(BaseDialog):
         if not self._name_user and res.filename:
             self.name.setText(res.filename)
             self._auto_category()
+        self._resumable = res.resumable
+        self.zip_btn.setVisible(res.resumable and res.size > 0 and self.name.text().lower().endswith(".zip"))
         if res.content_type == "text/html":
             self.err.setText("This address returned a web page, not a file. If it is a video page, use the browser "
                              "extension's video button instead.")
             self.err.show()
+
+    def _zip(self):
+        self._apply()
+        self.ctl.zip_preview(self.item, self.item.size)
 
     def _name_edited(self, _):
         self._name_user = True

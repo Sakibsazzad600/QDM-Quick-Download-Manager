@@ -196,8 +196,9 @@ class MainWindow(QMainWindow):
         lay.addSpacing(4)
         self.b_sched = tool_button("Scheduler", "mdi6.calendar-clock", "Queues & scheduler", c.show_queues)
         self.b_batch = tool_button("Batch", "mdi6.playlist-plus", "Batch download (Ctrl+B)", c.batch)
+        self.b_grab = tool_button("Grabber", "mdi6.spider-web", "Site Grabber – find files on a website", c.grabber)
         self.b_settings = tool_button("Settings", "mdi6.cog-outline", "Settings (Ctrl+,)", c.show_settings)
-        for b in (self.b_sched, self.b_batch, self.b_settings):
+        for b in (self.b_sched, self.b_batch, self.b_grab, self.b_settings):
             lay.addWidget(b)
         lay.addStretch()
         self.search = SearchBox()
@@ -487,6 +488,8 @@ class MainWindow(QMainWindow):
         m.addAction(icons.icon("mdi6.restart"), "Download again", lambda: [self.m.restart(i) for i in sel])
         if not done and it.kind == M.KIND_HTTP:
             m.addAction(icons.icon("mdi6.refresh"), "Refresh download address…", lambda: c.refresh_address(it))
+        if it.kind == M.KIND_HTTP and (it.filename or "").lower().endswith(".zip"):
+            m.addAction(icons.icon("mdi6.zip-box-outline"), "Preview ZIP contents…", lambda: c.zip_preview(it))
         qm = m.addMenu(icons.icon("mdi6.tray-full"), "Move to queue")
         for q in self.m.queues:
             qm.addAction(q["name"], lambda qid=q["id"]: [self.m.move_to_queue(i, qid) for i in sel])
@@ -516,8 +519,8 @@ class MainWindow(QMainWindow):
             self.ctl.batch(text="\n".join(urls))
 
     def resizeEvent(self, e):
-        compact = self.width() < 1320
-        for b in (self.b_resume, self.b_pause, self.b_stopall, self.b_delete, self.b_sched, self.b_batch, self.b_settings):
+        compact = self.width() < 1400
+        for b in (self.b_resume, self.b_pause, self.b_stopall, self.b_delete, self.b_sched, self.b_batch, self.b_grab, self.b_settings):
             b.setToolButtonStyle(Qt.ToolButtonIconOnly if compact else Qt.ToolButtonTextBesideIcon)
         super().resizeEvent(e)
 

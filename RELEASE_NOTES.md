@@ -9,6 +9,7 @@
 - Browser integration for Chrome, Edge, Brave, Opera and Firefox: download capture, right-click menu, "Download all links"
 - "Download this video" button: YouTube and 1000+ sites (powered by yt-dlp, which updates itself), quality choice, MP3, playlists, subtitles, HLS streams
 - Categories with their own folders, multiple queues, a scheduler (start/stop time, shut down when done)
+- Site Grabber (find all files of a type on a website) and ZIP preview (download only the files you need from a ZIP)
 - Speed limiter, clipboard monitor, batch/pattern downloads, refresh expired links
 - Proxy (HTTP/SOCKS5), site logins (encrypted), virus scan after download
 - Dark and light themes, tray icon, notifications, automatic app updates

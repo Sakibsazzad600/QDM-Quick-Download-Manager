@@ -13,11 +13,20 @@ class _Bridge(QObject):
 _bridge = None
 
 
+def _deliver(cb, res, err):
+    try:
+        cb(res, err)
+    except RuntimeError as e:
+        # the dialog that asked for this result was closed meanwhile
+        if "deleted" not in str(e) and "already" not in str(e):
+            raise
+
+
 def _get_bridge():
     global _bridge
     if _bridge is None:
         _bridge = _Bridge()
-        _bridge.done.connect(lambda cb, res, err: cb(res, err))
+        _bridge.done.connect(_deliver)
     return _bridge
 
 

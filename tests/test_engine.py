@@ -139,3 +139,54 @@ class EngineTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ToolsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = rs.serve()
+        cls.base = f"http://127.0.0.1:{cls.srv.server_address[1]}"
+        cls.tmp = tempfile.mkdtemp()
+        cls.settings = Settings(path=__import__("pathlib").Path(cls.tmp) / "s.json")
+        cls.settings["proxy_mode"] = "none"
+        cls.settings["download_dir"] = cls.tmp
+
+    def test_zip_preview(self):
+        import io
+        import zipfile
+
+        from fastdm.zippreview import RemoteZip
+
+        rs.Handler.no_range = set()
+        buf = io.BytesIO()
+        files = {"docs/readme.txt": b"hello " * 5000, "bin/data.bin": os.urandom(200_000), "empty.txt": b""}
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("docs/readme.txt", files["docs/readme.txt"], compress_type=zipfile.ZIP_DEFLATED)
+            z.writestr("bin/data.bin", files["bin/data.bin"], compress_type=zipfile.ZIP_STORED)
+            z.writestr("empty.txt", b"")
+        rs.DATA["/arc.zip"] = buf.getvalue()
+        item = DownloadItem(url=self.base + "/arc.zip", filename="arc.zip")
+        rz = RemoteZip(item, self.settings, len(buf.getvalue()))
+        entries = rz.entries()
+        self.assertEqual(sorted(e.name for e in entries), sorted(files))
+        out = tempfile.mkdtemp()
+        for e in entries:
+            p = rz.extract(e, out)
+            with open(p, "rb") as f:
+                self.assertEqual(f.read(), files[e.name])
+        rz.close()
+
+    def test_grabber(self):
+        from fastdm.grabber import Grabber
+
+        rs.DATA["/site/index.html"] = (
+            b'<a href="page2.html">next</a> <a href="files/a.pdf">A</a> <a href="https://other.example/x.zip">x</a>'
+            b'<img src="pic.jpg"> <a href="#top">top</a>'
+        )
+        rs.DATA["/site/page2.html"] = b'<a href="/site/files/b.mp4">B</a><a href="deep.html">deep</a>'
+        rs.DATA["/site/deep.html"] = b'<a href="files/c.zip">C</a>'
+        g = Grabber(self.settings, self.base + "/site/index.html", depth=1, categories=["Documents", "Video", "Compressed"])
+        found = sorted(f["url"].rsplit("/", 1)[-1] for f in g.run())
+        self.assertEqual(found, ["a.pdf", "b.mp4", "x.zip"])
+        g2 = Grabber(self.settings, self.base + "/site/index.html", depth=2, categories=["Compressed"])
+        self.assertIn("c.zip", [f["url"].rsplit("/", 1)[-1] for f in g2.run()])
