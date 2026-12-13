@@ -114,7 +114,8 @@ def apply(app: QApplication):
     app.setPalette(pal)
     from .icons import check_svg_path, dot_svg_path
 
-    app.setStyleSheet(stylesheet().replace(":/fastdm/check.svg", check_svg_path()).replace(":/fastdm/dot.svg", dot_svg_path()))
+    css = stylesheet().replace(":/fastdm/check.svg", f'"{check_svg_path()}"').replace(":/fastdm/dot.svg", f'"{dot_svg_path()}"')
+    app.setStyleSheet(css)
 
 
 def stylesheet() -> str:

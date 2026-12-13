@@ -38,6 +38,23 @@ class DownloadError(Exception):
     pass
 
 
+def _make_sparse(f):
+    """On NTFS, mark the file sparse so pre-allocating a big file doesn't zero-fill it first."""
+    if os.name != "nt":
+        return
+    try:
+        import ctypes
+        import msvcrt
+        from ctypes import wintypes
+
+        handle = msvcrt.get_osfhandle(f.fileno())
+        returned = wintypes.DWORD()
+        ctypes.windll.kernel32.DeviceIoControl(wintypes.HANDLE(handle), 0x000900C4, None, 0, None, 0,
+                                               ctypes.byref(returned), None)
+    except Exception:
+        pass
+
+
 class ProbeResult:
     def __init__(self):
         self.final_url = ""
@@ -224,6 +241,7 @@ class HttpDownloader:
         if not item.segments or not os.path.exists(part):
             # fresh start: pre-allocate and split
             with open(part, "wb") as f:
+                _make_sparse(f)
                 f.truncate(size)
             n = max(1, min(int(item.connections or self.settings.get("connections") or 8), 32))
             n = max(1, min(n, size // MIN_SEGMENT or 1))
@@ -442,7 +460,15 @@ class HttpDownloader:
                     target = unique_path(target)
             else:
                 target = unique_path(target)
-        os.replace(part, target)
+        for attempt in range(20):
+            try:
+                os.replace(part, target)
+                break
+            except PermissionError:
+                # antivirus or indexer may still hold the file for a moment
+                if attempt == 19:
+                    raise
+                time.sleep(0.5)
         with item.lock:
             item.filename = os.path.basename(target)
             item.filepath = target
