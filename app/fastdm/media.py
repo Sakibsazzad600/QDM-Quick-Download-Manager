@@ -411,11 +411,17 @@ class MediaDownloader:
         conns = int(item.connections or s.get("connections") or 8)
         if item.filename and not item.media_playlist:
             stem = os.path.splitext(item.filename)[0]
+            if not item.media_name_fixed:
+                # Many Facebook/Instagram videos share a title ("Facebook", "Video by …"). With the same
+                # name yt-dlp says "already downloaded" and hands back the OLD file, so pick a free name once.
+                stem = unique_stem(item.folder, stem)
+                item.filename = stem + os.path.splitext(item.filename)[1]
+                item.media_name_fixed = True
             out_tmpl = os.path.join(item.folder, stem.replace("%", "%%") + ".%(ext)s")
         elif item.media_playlist:
             out_tmpl = os.path.join(item.folder, "%(playlist_title,playlist|Playlist)s", "%(playlist_index)03d - %(title).150B.%(ext)s")
         else:
-            out_tmpl = os.path.join(item.folder, "%(title).150B.%(ext)s")
+            out_tmpl = os.path.join(item.folder, "%(title).120B [%(id)s].%(ext)s")
         args = cmd + _common_args(item, s, cookie_file) + format_args(key, s.get("video_container") or "mp4")
         args += [
             "--newline", "--progress", "--continue", "--no-mtime", "--windows-filenames",
@@ -511,6 +517,36 @@ class MediaDownloader:
             item.completed_at = time.time()
             item.message = ""
             item.error = ""
+
+
+_PARTIAL = (".part", ".ytdl", ".temp", ".frag")
+
+
+def unique_stem(folder: str, stem: str) -> str:
+    """A file-name stem not used by any finished file in folder ("name", "name (2)", …).
+
+    Unfinished yt-dlp files (.part, .ytdl …) of the same item do not count, so a paused
+    download still resumes into its own file.
+    """
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return stem
+
+    def taken(st):
+        low = st.lower() + "."
+        for n in names:
+            nl = n.lower()
+            if nl.startswith(low) and not any(x in nl[len(low) - 1:] for x in _PARTIAL):
+                return True
+        return False
+
+    if not taken(stem):
+        return stem
+    n = 2
+    while taken(f"{stem} ({n})"):
+        n += 1
+    return f"{stem} ({n})"
 
 
 def suggested_media_name(info: dict, key: str) -> str:

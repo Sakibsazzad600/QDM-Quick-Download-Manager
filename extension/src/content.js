@@ -159,8 +159,43 @@
             ?.querySelector("a[href*='/watch?v='], a[href*='/shorts/']");
         if (a) return new URL(a.getAttribute("href"), location.href).href;
       }
+      // Facebook / Instagram / TikTok feeds: the address bar often still shows the page (or an older
+      // video), so use the post's own link next to this video when there is one.
+      const host = location.hostname;
+      let pat = null;
+      if (/(^|\.)(facebook\.com|fb\.watch)$/.test(host)) {
+        if (/^\/(reel|watch|[^/]+\/videos)\b/.test(location.pathname) && isMainVideo(v)) return location.href;
+        pat = /\/(reel|videos)\/\d+|\/watch\/?\?v=\d+|\/share\/(v|r)\/|story_fbid=|\/posts\//;
+      } else if (/(^|\.)instagram\.com$/.test(host)) {
+        if (/^\/(reel|reels|p|stories)\//.test(location.pathname) && isMainVideo(v)) return location.href;
+        pat = /\/(reel|reels|p)\/[\w-]+/;
+      } else if (/(^|\.)tiktok\.com$/.test(host)) {
+        if (/\/video\/\d+/.test(location.pathname) && isMainVideo(v)) return location.href;
+        pat = /\/video\/\d+/;
+      }
+      if (pat) {
+        let el = v;
+        for (let i = 0; i < 25 && el; i++, el = el.parentElement) {
+          const role = el.getAttribute && el.getAttribute("role");
+          if (role === "feed" || role === "main") break; // gone past this post: links here belong to others
+          const links = el.querySelectorAll ? el.querySelectorAll("a[href]") : [];
+          for (const a of links) {
+            const href = a.getAttribute("href") || "";
+            if (pat.test(href)) return new URL(href, location.href).href;
+          }
+          if (role === "article" || role === "dialog") break; // the whole post was searched
+        }
+      }
     } catch (e) { /* ignore */ }
     return location.href;
+  }
+
+  // the biggest playing video on the page (the one a video page is about)
+  function isMainVideo(v) {
+    const vids = [...document.querySelectorAll("video")].filter((x) => x.getBoundingClientRect().width > 0);
+    if (vids.length <= 1) return true;
+    const area = (x) => { const r = x.getBoundingClientRect(); return r.width * r.height; };
+    return vids.every((x) => x === v || area(x) <= area(v) * 1.05);
   }
 
   function place(v) {

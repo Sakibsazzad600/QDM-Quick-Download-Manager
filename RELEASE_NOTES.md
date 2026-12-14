@@ -1,5 +1,9 @@
 ## QDM – Quick Download Manager
 
+### What's new in 1.1.4
+- Fixed: a new Facebook/Instagram video with the same title as an earlier one no longer shows the old file; each download gets its own name ("Facebook (2).mp4" …).
+- The video button on Facebook, Instagram and TikTok feeds now sends that post's own link, not the page you are on.
+
 ### What's new in 1.1.3
 - Release files are only named QDM now.
 
