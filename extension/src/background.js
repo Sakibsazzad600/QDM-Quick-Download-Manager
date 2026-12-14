@@ -1,4 +1,4 @@
-/* FastDM browser integration – background script (Chromium service worker / Firefox event page). */
+/* QDM browser integration – background script (Chromium service worker / Firefox event page). */
 "use strict";
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -54,7 +54,7 @@ async function fetchTimeout(url, opts = {}, ms = 2500) {
   }
 }
 
-// When FastDM updates itself it also replaces the extension files in its install folder.
+// When QDM updates itself it also replaces the extension files in its install folder.
 // If we were loaded from there, reloading picks up the new version (once per app version).
 async function maybeSelfUpdate(info) {
   try {
@@ -129,7 +129,7 @@ async function sendDownload(d) {
   return post("/download", payload);
 }
 
-// Start the FastDM app through native messaging (registered by the app itself).
+// Start the QDM app through native messaging (registered by the app itself).
 const NATIVE_HOST = "com.sakibsazzad600.fastdm";
 let launching = null;
 
@@ -137,7 +137,7 @@ async function launchApp() {
   try {
     await api.runtime.sendNativeMessage(NATIVE_HOST, { cmd: "start" });
   } catch (e) {
-    // "Native host has exited" is normal: the helper starts FastDM and quits.
+    // "Native host has exited" is normal: the helper starts QDM and quits.
   }
 }
 
@@ -165,8 +165,8 @@ function notifyNotRunning() {
     api.notifications.create({
       type: "basic",
       iconUrl: api.runtime.getURL("icons/icon-128.png"),
-      title: "FastDM is not running",
-      message: "FastDM could not be started. Open FastDM once from the Start menu, then try again.",
+      title: "QDM is not running",
+      message: "QDM could not be started. Open QDM once from the Start menu, then try again.",
     });
   } catch (e) { /* ignore */ }
 }
@@ -212,7 +212,7 @@ api.downloads.onCreated.addListener(async (item) => {
   let info = await ping();
   let paused = false;
   if (!info) {
-    // app closed: hold the browser download, start FastDM, then decide
+    // app closed: hold the browser download, start QDM, then decide
     try { await api.downloads.pause(item.id); paused = true; } catch (e) { /* ignore */ }
     info = await ensureApp(15000);
   }
@@ -236,7 +236,7 @@ api.downloads.onCreated.addListener(async (item) => {
     size: item.totalBytes > 0 ? item.totalBytes : item.fileSize || -1, mime, kind: "file",
   });
   if (!ok) {
-    // FastDM went away – let the browser do it after all.
+    // QDM went away – let the browser do it after all.
     bypassUntil = Date.now() + 4000;
     api.downloads.download({ url });
   }
@@ -246,12 +246,12 @@ api.downloads.onCreated.addListener(async (item) => {
 function makeMenus() {
   api.contextMenus.removeAll(() => {
     const c = api.contextMenus;
-    c.create({ id: "fdm-link", title: "Download with FastDM", contexts: ["link"] });
-    c.create({ id: "fdm-media", title: "Download this video/audio with FastDM", contexts: ["video", "audio"] });
-    c.create({ id: "fdm-image", title: "Download image with FastDM", contexts: ["image"] });
-    c.create({ id: "fdm-selection", title: "Download selected links with FastDM", contexts: ["selection"] });
-    c.create({ id: "fdm-all", title: "Download all links with FastDM", contexts: ["page"] });
-    c.create({ id: "fdm-page-video", title: "Download video from this page with FastDM", contexts: ["page"] });
+    c.create({ id: "fdm-link", title: "Download with QDM", contexts: ["link"] });
+    c.create({ id: "fdm-media", title: "Download this video/audio with QDM", contexts: ["video", "audio"] });
+    c.create({ id: "fdm-image", title: "Download image with QDM", contexts: ["image"] });
+    c.create({ id: "fdm-selection", title: "Download selected links with QDM", contexts: ["selection"] });
+    c.create({ id: "fdm-all", title: "Download all links with QDM", contexts: ["page"] });
+    c.create({ id: "fdm-page-video", title: "Download video from this page with QDM", contexts: ["page"] });
   });
 }
 api.runtime.onInstalled.addListener(makeMenus);

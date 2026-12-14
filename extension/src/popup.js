@@ -22,7 +22,7 @@ function toast(text) {
 function setStatus(app) {
   const s = $("status");
   s.className = "status " + (app ? "ok" : "bad");
-  s.querySelector("span").textContent = app ? `Connected to FastDM ${app.version}` : "FastDM app is not running";
+  s.querySelector("span").textContent = app ? `Connected to QDM ${app.version}` : "QDM app is not running";
   $("startApp").hidden = !!app;
 }
 
@@ -31,8 +31,8 @@ $("startApp").addEventListener("click", async () => {
   $("startApp").textContent = "Starting…";
   const r = await api.runtime.sendMessage({ type: "startApp" });
   $("startApp").disabled = false;
-  $("startApp").textContent = "Start FastDM";
-  if (!r || !r.app) toast("Could not start FastDM. Open it once from the Start menu.");
+  $("startApp").textContent = "Start QDM";
+  if (!r || !r.app) toast("Could not start QDM. Open it once from the Start menu.");
   load();
 });
 
@@ -43,7 +43,7 @@ function renderMedia(list) {
   if (!list.length) {
     const e = document.createElement("div");
     e.className = "empty";
-    e.textContent = "Play a video on this page – FastDM will find it.";
+    e.textContent = "Play a video on this page – QDM will find it.";
     box.appendChild(e);
     return;
   }
@@ -68,7 +68,7 @@ function renderMedia(list) {
     b.textContent = "Download";
     b.addEventListener("click", async () => {
       const r = await api.runtime.sendMessage({ type: "downloadMedia", tabId, url: m.url, mediaType: m.type });
-      toast(r && r.ok ? "Sent to FastDM" : "FastDM is not running");
+      toast(r && r.ok ? "Sent to QDM" : "QDM is not running");
     });
     row.append(tag, meta, b);
     box.appendChild(row);
@@ -97,10 +97,10 @@ $("port").addEventListener("change", (e) => {
 });
 $("page").addEventListener("click", async () => {
   const r = await api.runtime.sendMessage({ type: "downloadPage", tabId });
-  toast(r && r.ok ? "Sent to FastDM" : "FastDM is not running");
+  toast(r && r.ok ? "Sent to QDM" : "QDM is not running");
 });
 $("links").addEventListener("click", async () => {
   const r = await api.runtime.sendMessage({ type: "allLinks", tabId });
-  toast(r && r.ok ? `Sent ${r.count} links to FastDM` : (r && r.reason === "no-links" ? "No links found" : "FastDM is not running"));
+  toast(r && r.ok ? `Sent ${r.count} links to QDM` : (r && r.reason === "no-links" ? "No links found" : "QDM is not running"));
 });
 load();

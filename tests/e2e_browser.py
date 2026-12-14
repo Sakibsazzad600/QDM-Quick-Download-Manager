@@ -1,4 +1,4 @@
-"""End-to-end: real Chrome + FastDM extension + FastDM app (headless)."""
+"""End-to-end: real Chrome + QDM extension + QDM app (headless)."""
 import json
 import os
 import subprocess

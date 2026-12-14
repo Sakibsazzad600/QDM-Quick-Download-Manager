@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
-from . import APP_NAME, __version__, media
+from . import APP_NAME, LEGACY_NAME, __version__, i18n, media
 from . import models as M
 from .config import IS_WINDOWS, Settings, category_for, file_ext, resource_path
 from .manager import DownloadManager
@@ -44,6 +44,8 @@ class Controller:
         self.app = app
         self.quitting = False
         self.settings = Settings()
+        i18n.set_language(self.settings.get("language") or "en")
+        i18n.install(app)
         theme.set_theme(self.settings.get("theme"))
         theme.apply(app)
         app.setWindowIcon(icons.logo_icon())
@@ -57,7 +59,7 @@ class Controller:
         self._open_dialogs = 0
         self._complete_dialogs = []  # keep a reference, or Qt deletes the window right away
         self._update_dialog_open = False
-        self._skipped_update = ""  # "Later" hides that version until FastDM restarts
+        self._skipped_update = ""  # "Later" hides that version until QDM restarts
         self._last_clip = QGuiApplication.clipboard().text()
         self._ignore_clip_until = 0.0
         self._ext_last_seen = 0.0
@@ -73,7 +75,7 @@ class Controller:
         if not start_hidden:
             self.window.show()
         QTimer.singleShot(4000, self._startup_checks)
-        # FastDM mostly lives in the tray, so look for a new version every few hours too
+        # QDM mostly lives in the tray, so look for a new version every few hours too
         self.update_timer = QTimer()
         self.update_timer.timeout.connect(self._periodic_update_check)
         self.update_timer.start(4 * 3600 * 1000)
@@ -195,14 +197,28 @@ class Controller:
 
     def tray_hint(self):
         if self.tray and not self.settings.get("_tray_hint_shown"):
-            self.tray.showMessage(APP_NAME, "FastDM is still running here and will catch your downloads.",
+            self.tray.showMessage(APP_NAME, "QDM is still running here and will catch your downloads.",
                                   icons.logo_icon(), 4000)
             self.settings.set("_tray_hint_shown", True)
             self.settings.save()
 
     def notify(self, title, text):
         if self.tray:
-            self.tray.showMessage(title, text, icons.logo_icon(), 5000)
+            self.tray.showMessage(i18n.tr(title), i18n.tr(text), icons.logo_icon(), 5000)
+
+    def set_language(self, code):
+        if code == i18n.current():
+            return
+        self.settings.set("language", code)
+        self.settings.save()
+        i18n.set_language(code)
+        self._make_tray_menu_again()
+        QTimer.singleShot(0, self._rebuild_ui)
+
+    def _make_tray_menu_again(self):
+        if self.tray:
+            self.tray.hide()
+            self._make_tray()
 
     def _toggle_limit(self, on):
         self.settings.set("speed_limit_enabled", on)
@@ -422,7 +438,7 @@ class Controller:
                     "1. Open <code>chrome://extensions</code> (Edge: <code>edge://extensions</code>)<br>"
                     "2. Turn on <b>Developer mode</b><br>"
                     "3. Click <b>Load unpacked</b> and choose the <b>chromium</b> folder<br><br>"
-                    "<b>Firefox</b><br>Install the signed <code>.xpi</code> from the FastDM release page, or for testing "
+                    "<b>Firefox</b><br>Install the signed <code>.xpi</code> from the QDM release page, or for testing "
                     "open <code>about:debugging</code> → This Firefox → Load Temporary Add-on → <b>firefox/manifest.json</b>.")
         open_btn = msg.addButton("Open extension folder", QMessageBox.ActionRole)
         msg.addButton(QMessageBox.Close)
@@ -441,7 +457,7 @@ class Controller:
         if not self.settings.get("clipboard_monitor") or time.time() < self._ignore_clip_until:
             return
         if self.app.activeWindow() is not None:
-            return  # copied inside FastDM
+            return  # copied inside QDM
         if not looks_like_url(text) or "\n" in text:
             return
         path = urlparse(text).path
@@ -494,7 +510,7 @@ class Controller:
         box.setWindowTitle("Refresh download address")
         box.setIcon(QMessageBox.Information)
         box.setText("The link for this file may have expired.\n\n"
-                    "Open the web page where you got it and click the download link again. FastDM will catch the "
+                    "Open the web page where you got it and click the download link again. QDM will catch the "
                     "new link and continue this download from where it stopped.")
         open_btn = box.addButton("Open the web page", QMessageBox.AcceptRole) if page else None
         manual = box.addButton("Enter new address…", QMessageBox.ActionRole)
@@ -627,7 +643,7 @@ class Controller:
             self._after_action(after)
 
     def _after_action(self, action):
-        labels = {"exit": "Exiting FastDM", "sleep": "Going to sleep", "hibernate": "Hibernating",
+        labels = {"exit": "Exiting QDM", "sleep": "Going to sleep", "hibernate": "Hibernating",
                   "shutdown": "Shutting down"}
         d = CountdownDialog(labels.get(action, action), 60 if action != "exit" else 10)
         if not d.exec():
@@ -691,7 +707,7 @@ class Controller:
                 self._update_dialog_open = True
                 try:
                     if not self.window.isVisible():
-                        self.notify("FastDM update available", f"Version {info.get('version')} is ready to install.")
+                        self.notify("QDM update available", f"Version {info.get('version')} is ready to install.")
                     if not UpdateDialog(self, info, self.window).exec():
                         self._skipped_update = info.get("version")
                 finally:
@@ -709,6 +725,10 @@ class Controller:
 
             key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0,
                                  winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE)
+            try:  # entry from when the app was called FastDM
+                winreg.DeleteValue(key, LEGACY_NAME)
+            except FileNotFoundError:
+                pass
             if self.settings.get("start_with_windows") and getattr(sys, "frozen", False):
                 winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, f'"{sys.executable}" --minimized')
             else:
@@ -722,7 +742,7 @@ class Controller:
 
     # -------------------------------------------------------------- quit
     def handle_message(self, msg: str):
-        """Message from a second FastDM instance."""
+        """Message from a second QDM instance."""
         msg = (msg or "").strip()
         if msg == "noop":
             return
@@ -737,7 +757,7 @@ class Controller:
             return
         if active and self.window.isVisible():
             r = QMessageBox.question(self.window, APP_NAME,
-                                     f"{active} download(s) are running. They will be paused and can be resumed later.\n\nExit FastDM?")
+                                     f"{active} download(s) are running. They will be paused and can be resumed later.\n\nExit QDM?")
             if r != QMessageBox.Yes:
                 return
         self.quitting = True

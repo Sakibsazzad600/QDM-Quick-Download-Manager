@@ -1,4 +1,4 @@
-"""Write build/version_info.txt (Windows file properties for FastDM.exe)."""
+"""Write build/version_info.txt (Windows file properties for QDM.exe)."""
 import os
 import re
 import sys
@@ -13,12 +13,12 @@ content = f"""VSVersionInfo(
   ffi=FixedFileInfo(filevers=({tup}), prodvers=({tup}), mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[
     StringFileInfo([StringTable('040904B0', [
-      StringStruct('CompanyName', 'FastDM'),
-      StringStruct('FileDescription', 'FastDM Download Manager'),
+      StringStruct('CompanyName', 'Sakib'),
+      StringStruct('FileDescription', 'Quick Download Manager'),
       StringStruct('FileVersion', '{version}'),
-      StringStruct('InternalName', 'FastDM'),
-      StringStruct('OriginalFilename', 'FastDM.exe'),
-      StringStruct('ProductName', 'FastDM'),
+      StringStruct('InternalName', 'QDM'),
+      StringStruct('OriginalFilename', 'QDM.exe'),
+      StringStruct('ProductName', 'QDM'),
       StringStruct('ProductVersion', '{version}')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]

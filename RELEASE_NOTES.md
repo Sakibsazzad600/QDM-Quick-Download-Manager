@@ -1,16 +1,21 @@
-## FastDM – automatic release
+## QDM – Quick Download Manager
+
+### What's new in 1.1.0
+- New name: **QDM – Quick Download Manager** (was QDM). Your downloads, settings and video tools are kept.
+- The logo is the same, now purple.
+- Language option (Settings → General → Language): English and বাংলা. **Add a language…** makes a template file so any other language can be added.
 
 ### What's new in 1.0.4
 - When a download finishes, choose **one**: a box in the middle (like IDM), a small notification in the bottom-right corner, or nothing. Change it in Settings → Notifications, the tray menu, or the ⋯ menu.
 - **Keep PC awake while downloading** (Settings → General, tray menu, ⋯ menu). The PC can sleep again as soon as downloads finish.
 - 8 themes: Dark, Light, Midnight Purple, Pure Black (AMOLED), Nord Frost, Emerald Night, Rose Light, Sky Light (palette button at the top right).
-- New versions are released automatically and FastDM asks to update (also checks every few hours while running).
-- The browser extension updates itself after FastDM updates, if it was loaded from FastDM's own *Browser extension folder*.
-- Earlier fixes (1.0.1–1.0.3): YouTube downloads (Deno helper), FastDM starts itself from the browser, logo-style video button, exact quality list, browser-player fallback for stories, bigger site-login form.
+- New versions are released automatically and QDM asks to update (also checks every few hours while running).
+- The browser extension updates itself after QDM updates, if it was loaded from QDM's own *Browser extension folder*.
+- Earlier fixes (1.0.1–1.0.3): YouTube downloads (Deno helper), QDM starts itself from the browser, logo-style video button, exact quality list, browser-player fallback for stories, bigger site-login form.
 
-**Install:** download `FastDM-Setup-*.exe` below and run it. If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+**Install:** download `QDM-Setup-*.exe` below and run it. If Windows shows "Windows protected your PC", click **More info → Run anyway**.
 
-**Browser extension:** after installing, open Start menu → FastDM → *Browser extension folder*. In Chrome/Edge/Brave go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `chromium` folder.
+**Browser extension:** after installing, open Start menu → QDM → *Browser extension folder*. In Chrome/Edge/Brave go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `chromium` folder.
 
 ### What's inside
 - Multi-connection downloads (up to 32) with dynamic segmentation, pause/resume and automatic retries
@@ -23,6 +28,6 @@
 - Dark and light themes, tray icon, notifications, automatic app updates
 
 ### Assets
-- `FastDM-Setup-*.exe`: installer (recommended)
-- `FastDM-Portable-*.zip`: no-install version
-- `FastDM-extension-chromium-*.zip` / `-firefox-*.zip`: browser extension
+- `QDM-Setup-*.exe`: installer (recommended)
+- `QDM-Portable-*.zip`: no-install version
+- `QDM-extension-chromium-*.zip` / `-firefox-*.zip`: browser extension

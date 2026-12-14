@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QStyle, QStyledItemDelegate
 
 from .. import models as M
 from ..netutil import human_size, human_speed, human_time
+from ..i18n import tr
 from . import icons, theme
 
 COLUMNS = ["Name", "Size", "Progress", "Speed", "Time left", "Status", "Added"]
@@ -20,6 +21,10 @@ SortRole = Qt.UserRole + 2
 
 
 def status_text(it) -> str:
+    return tr(_status_text(it))
+
+
+def _status_text(it) -> str:
     if it.status == M.ERROR:
         return "Error"
     if it.status == M.QUEUED:
@@ -88,7 +93,7 @@ class DownloadsModel(QAbstractTableModel):
 
     def headerData(self, section, orient, role=Qt.DisplayRole):
         if orient == Qt.Horizontal and role == Qt.DisplayRole:
-            return COLUMNS[section]
+            return tr(COLUMNS[section])
         if orient == Qt.Horizontal and role == Qt.TextAlignmentRole:
             return int(Qt.AlignLeft | Qt.AlignVCenter)
         return None

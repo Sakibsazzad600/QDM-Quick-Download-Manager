@@ -1,4 +1,4 @@
-"""FastDM entry point."""
+"""QDM entry point."""
 from __future__ import annotations
 
 import logging
@@ -36,7 +36,7 @@ def main():
         try:
             import ctypes
 
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(f"FastDM.DownloadManager.{__version__.split('.')[0]}")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(f"QDM.DownloadManager.{__version__.split('.')[0]}")
         except Exception:
             pass
 
@@ -54,7 +54,7 @@ def main():
     app.setStyle("Fusion")
 
     # single instance: hand the URL to the running copy
-    key = f"FastDM-{os.environ.get('USERNAME') or os.environ.get('USER') or 'user'}"
+    key = f"QDM-{os.environ.get('USERNAME') or os.environ.get('USER') or 'user'}"
     sock = QLocalSocket()
     sock.connectToServer(key)
     if sock.waitForConnected(400):
@@ -66,7 +66,7 @@ def main():
 
     setup_logging()
     log = logging.getLogger("fastdm")
-    log.info("FastDM %s starting", __version__)
+    log.info("QDM %s starting", __version__)
 
     from fastdm.app import Controller
 

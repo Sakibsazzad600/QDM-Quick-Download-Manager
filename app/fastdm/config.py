@@ -7,7 +7,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import APP_NAME, SERVER_PORT
+from . import APP_NAME, LEGACY_NAME, SERVER_PORT
 
 IS_WINDOWS = sys.platform.startswith("win")
 
@@ -16,8 +16,22 @@ def _base_data_dir() -> Path:
     if os.environ.get("FASTDM_DATA_DIR"):
         return Path(os.environ["FASTDM_DATA_DIR"])
     if IS_WINDOWS:
-        return Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / APP_NAME
-    return Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / APP_NAME
+        root = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming"))
+    else:
+        root = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    new, old = root / APP_NAME, root / LEGACY_NAME
+    if not new.exists() and old.is_dir():
+        # the app used to be called FastDM: keep the download list, settings and video tools
+        try:
+            os.replace(old, new)
+        except OSError:
+            import shutil
+
+            try:
+                shutil.copytree(old, new)
+            except OSError:
+                pass
+    return new
 
 
 DATA_DIR = _base_data_dir()
@@ -25,7 +39,7 @@ TOOLS_DIR = DATA_DIR / "tools"
 TEMP_DIR = DATA_DIR / "temp"
 DOWNLOADS_FILE = DATA_DIR / "downloads.json"
 SETTINGS_FILE = DATA_DIR / "settings.json"
-LOG_FILE = DATA_DIR / "fastdm.log"
+LOG_FILE = DATA_DIR / "qdm.log"
 
 for _d in (DATA_DIR, TOOLS_DIR, TEMP_DIR):
     _d.mkdir(parents=True, exist_ok=True)
@@ -115,6 +129,7 @@ DEFAULTS = {
     "play_sound": True,
     "minimize_to_tray": True,
     "start_with_windows": True,
+    "language": "en",  # interface language code (en, bn, or a file in <data>/languages)
     "theme": "dark",  # dark | light
     "proxy_mode": "system",  # none | system | manual
     "proxy_type": "http",  # http | socks5

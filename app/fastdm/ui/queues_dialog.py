@@ -28,14 +28,14 @@ from .base import BaseDialog
 from .widgets import button, label
 
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-AFTER = [("none", "Do nothing"), ("exit", "Exit FastDM"), ("sleep", "Sleep"), ("hibernate", "Hibernate"),
+AFTER = [("none", "Do nothing"), ("exit", "Exit QDM"), ("sleep", "Sleep"), ("hibernate", "Hibernate"),
          ("shutdown", "Shut down the computer")]
 
 
 class QueuesDialog(BaseDialog):
     def __init__(self, ctl, parent=None, select=MAIN_QUEUE):
         super().__init__(parent, "Queues & Scheduler", "mdi6.calendar-clock",
-                         "Put downloads in a queue and let FastDM start them at the time you choose.", 900)
+                         "Put downloads in a queue and let QDM start them at the time you choose.", 900)
         self.setMinimumHeight(560)
         self.ctl = ctl
         self.m = ctl.manager

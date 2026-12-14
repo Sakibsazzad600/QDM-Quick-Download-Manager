@@ -42,7 +42,7 @@ class IconBadge(QLabel):
 class BaseDialog(QDialog):
     def __init__(self, parent=None, title="", icon_name=None, subtitle="", width=560, color_key="accent"):
         super().__init__(parent)
-        self.setWindowTitle(f"{title} – FastDM" if title else "FastDM")
+        self.setWindowTitle(f"{title} – QDM" if title else "QDM")
         self.setWindowIcon(icons.logo_icon())
         self.setMinimumWidth(width)
         self.root = QVBoxLayout(self)

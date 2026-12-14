@@ -41,6 +41,7 @@ from ..config import CATEGORY_ORDER, category_for, file_ext
 from ..engine import probe
 from ..models import DownloadItem
 from ..netutil import human_size, human_speed, human_time, make_session, request_auth, request_headers, sanitize_filename
+from ..i18n import tr
 from . import icons, theme
 from .base import BaseDialog
 from .bg import run_bg
@@ -323,7 +324,7 @@ class MediaDialog(BaseDialog):
         self.qlist.setMinimumHeight(200)
         self.qlist.setSpacing(1)
         self.body.addWidget(self.qlist)
-        self.loading = label("Getting available qualities… (the first time FastDM installs its video tools, this can take a minute)", "Muted", wrap=True)
+        self.loading = label("Getting available qualities… (the first time QDM installs its video tools, this can take a minute)", "Muted", wrap=True)
         self.body.addWidget(self.loading)
 
         opts = QHBoxLayout()
@@ -430,7 +431,7 @@ class MediaDialog(BaseDialog):
         sel = 0
         for i, o in enumerate(options):
             ic = "mdi6.web" if o["key"].startswith("alt:") else "mdi6.music-note" if o["key"] in ("mp3", "m4a") else ("mdi6.star-four-points-outline" if o["key"] == "best" else "mdi6.video-outline")
-            text = o["label"] + (f"      ~{human_size(o['size'])}" if o.get("size") else "")
+            text = tr(o["label"]) + (f"      ~{human_size(o['size'])}" if o.get("size") else "")
             li = QListWidgetItem(icons.icon(ic, theme.c("muted")), text)
             li.setData(Qt.UserRole, o["key"])
             li.setSizeHint(QSize(0, 36))
@@ -625,7 +626,7 @@ class ProgressDialog(BaseDialog):
         prog = it.progress
         running = self.ctl.manager.is_running(it)
         self.pct.setText(f"{int(prog * 100)}%" if it.size > 0 or it.status == M.COMPLETED else "…")
-        self.setWindowTitle(f"{int(prog * 100)}% {it.filename or it.media_title} – FastDM")
+        self.setWindowTitle(f"{int(prog * 100)}% {it.filename or it.media_title} – QDM")
         self.fname.setText(it.filename or it.media_title or "…")
         if it.size <= 0 and running:
             self.bar.setRange(0, 0)
@@ -1072,7 +1073,7 @@ class CountdownDialog(BaseDialog):
 # ---------------------------------------------------------------- update
 class UpdateDialog(BaseDialog):
     def __init__(self, ctl, info, parent=None):
-        super().__init__(parent, f"FastDM {info['version']} is available", "mdi6.update",
+        super().__init__(parent, f"QDM {info['version']} is available", "mdi6.update",
                          "A new version is ready. Your downloads and settings are kept.", 560)
         self.ctl = ctl
         self.info = info
@@ -1123,7 +1124,7 @@ class UpdateDialog(BaseDialog):
             self.status.setText(f"Update failed: {err}")
             self.go.setEnabled(True)
             return
-        self.status.setText("Installing… FastDM will restart.")
+        self.status.setText("Installing… QDM will restart.")
         try:
             updater.run_installer(path)
             self.ctl.quit(force=True)

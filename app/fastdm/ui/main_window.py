@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import APP_NAME, __version__
+from .. import APP_FULL_NAME, APP_NAME, __version__
 from .. import models as M
 from ..config import CATEGORY_ORDER
 from ..netutil import human_speed
@@ -108,7 +108,7 @@ class EmptyState(QWidget):
         t.setAlignment(Qt.AlignCenter)
         lay.addWidget(t)
         s = label("Click a download link in your browser, copy a link, or drop it here.\n"
-                  "FastDM will pick it up and download it at full speed.", "Muted")
+                  "QDM will pick it up and download it at full speed.", "Muted")
         s.setAlignment(Qt.AlignCenter)
         lay.addWidget(s)
         lay.addSpacing(14)
@@ -126,7 +126,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.ctl = ctl
         self.m = ctl.manager
-        self.setWindowTitle(APP_NAME)
+        self.setWindowTitle(f"{APP_NAME} – {APP_FULL_NAME}")
         self.setWindowIcon(icons.logo_icon())
         self.resize(1240, 740)
         self.setMinimumSize(900, 520)
@@ -174,7 +174,7 @@ class MainWindow(QMainWindow):
         tl.setSpacing(0)
         tl.addStretch()
         tl.addWidget(label(APP_NAME, "AppTitle"))
-        tl.addWidget(label("Download manager", "AppTitle2"))
+        tl.addWidget(label(APP_FULL_NAME, "AppTitle2"))
         tl.addStretch()
         lay.addLayout(tl)
         lay.addSpacing(22)

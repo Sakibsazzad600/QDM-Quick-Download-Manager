@@ -1,4 +1,4 @@
-"""E2E: with FastDM closed, clicking the video button must start FastDM (native messaging).
+"""E2E: with QDM closed, clicking the video button must start QDM (native messaging).
 
 Linux stand-in for the Windows registry entry: the host manifest goes to Chrome's
 per-user NativeMessagingHosts folder and points at app/main.py.
@@ -51,7 +51,7 @@ def app_up():
         return False
 
 
-assert not app_up(), "FastDM is already running on 9614"
+assert not app_up(), "QDM is already running on 9614"
 ok = True
 with sync_playwright() as p:
     ctx = p.chromium.launch_persistent_context(
@@ -82,9 +82,9 @@ with sync_playwright() as p:
     while time.time() - t0 < 30 and not app_up():
         time.sleep(0.5)
     if app_up():
-        print(f"PASS: FastDM started by the extension in {time.time() - t0:.1f}s")
+        print(f"PASS: QDM started by the extension in {time.time() - t0:.1f}s")
     else:
-        print("FAIL: FastDM did not start")
+        print("FAIL: QDM did not start")
         ok = False
     time.sleep(3)
     ctx.close()

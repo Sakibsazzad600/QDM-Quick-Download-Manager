@@ -1,4 +1,4 @@
-"""Checks GitHub Releases for a newer FastDM and installs it."""
+"""Checks GitHub Releases for a newer QDM and installs it."""
 from __future__ import annotations
 
 import logging
@@ -34,7 +34,9 @@ def check(timeout=15):
     if _ver(tag) <= _ver(__version__):
         return None
     asset = next(
-        (a for a in data.get("assets", []) if re.match(r"FastDM-Setup.*\.exe$", a.get("name", ""), re.I)), None
+        (a for a in data.get("assets", []) if re.match(r"QDM-Setup.*\.exe$", a.get("name", ""), re.I)), None
+    ) or next(
+        (a for a in data.get("assets", []) if re.match(r"(QDM|FastDM)-Setup.*\.exe$", a.get("name", ""), re.I)), None
     )
     return {
         "version": tag.lstrip("v"),
@@ -46,7 +48,7 @@ def check(timeout=15):
 
 
 def download_installer(info, progress=None, cancelled=lambda: False) -> str:
-    dest = TEMP_DIR / f"FastDM-Setup-{info['version']}.exe"
+    dest = TEMP_DIR / f"QDM-Setup-{info['version']}.exe"
     with requests.get(info["url"], stream=True, timeout=30, headers={"User-Agent": DEFAULT_UA}) as r:
         r.raise_for_status()
         total = int(r.headers.get("Content-Length") or info.get("size") or 0)
@@ -65,7 +67,7 @@ def download_installer(info, progress=None, cancelled=lambda: False) -> str:
 
 
 def run_installer(path: str):
-    """Start the installer silently; it closes FastDM and starts it again."""
+    """Start the installer silently; it closes QDM and starts it again."""
     if not IS_WINDOWS:
         raise RuntimeError("Updates can only be installed on Windows")
     subprocess.Popen([path, "/SILENT", "/SUPPRESSMSGBOXES", "/CLOSEAPPLICATIONS", "/NORESTART", "/RESTARTAPPLICATIONS"],

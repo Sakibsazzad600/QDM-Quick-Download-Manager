@@ -22,14 +22,14 @@ def app_version():
 def manifest(target, version):
     m = {
         "manifest_version": 3,
-        "name": "FastDM Browser Integration",
-        "short_name": "FastDM",
+        "name": "QDM Browser Integration",
+        "short_name": "QDM",
         "version": version,
-        "description": "Sends downloads and videos to the FastDM download manager for faster, resumable downloading.",
+        "description": "Sends downloads and videos to the QDM download manager for faster, resumable downloading.",
         "permissions": ["downloads", "contextMenus", "cookies", "storage", "webRequest", "tabs", "notifications", "nativeMessaging"],
         "host_permissions": ["<all_urls>"],
         "action": {
-            "default_title": "FastDM",
+            "default_title": "QDM",
             "default_popup": "popup.html",
             "default_icon": {"16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png"},
         },
@@ -50,7 +50,7 @@ def manifest(target, version):
     else:
         m["background"] = {"service_worker": "background.js"}
         # fixed key -> fixed extension id (cbhdegabmoaagafnmgacbmjmfjlbhemg), needed so the
-        # FastDM app can allow this extension to start it through native messaging
+        # QDM app can allow this extension to start it through native messaging
         m["key"] = open(os.path.join(ROOT, "extension", "chromium-key.txt"), encoding="ascii").read().strip()
         m["minimum_chrome_version"] = "110"
     return m
@@ -65,7 +65,7 @@ def build(version=None, out=None):
         shutil.copytree(SRC, dst)
         with open(os.path.join(dst, "manifest.json"), "w", encoding="utf-8") as f:
             json.dump(manifest(target, version), f, indent=2)
-        zpath = os.path.join(out, f"FastDM-extension-{target}-{version}.zip")
+        zpath = os.path.join(out, f"QDM-extension-{target}-{version}.zip")
         with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
             for dirpath, _, files in os.walk(dst):
                 for fn in files:

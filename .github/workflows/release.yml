@@ -70,7 +70,7 @@ jobs:
       - name: Build browser extension
         run: python tools/build_extension.py ${{ env.FASTDM_VERSION }}
 
-      - name: Build FastDM.exe
+      - name: Build QDM.exe
         run: |
           python tools/version_info.py ${{ env.FASTDM_VERSION }}
           pyinstaller --noconfirm fastdm.spec
@@ -78,7 +78,7 @@ jobs:
       - name: Self-test the built app
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath "dist\FastDM\FastDM.exe" -ArgumentList "--selftest" -Wait -PassThru
+          $p = Start-Process -FilePath "dist\QDM\QDM.exe" -ArgumentList "--selftest" -Wait -PassThru
           Write-Host "exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { exit 1 }
 
@@ -93,8 +93,10 @@ jobs:
       - name: Portable zip and extension zips
         shell: pwsh
         run: |
-          Compress-Archive -Path dist\FastDM\* -DestinationPath "dist\FastDM-Portable-${{ env.FASTDM_VERSION }}.zip"
+          Compress-Archive -Path dist\QDM\* -DestinationPath "dist\QDM-Portable-${{ env.FASTDM_VERSION }}.zip"
           Copy-Item extension\dist\*.zip dist\
+          # older versions (still named FastDM) only look for FastDM-Setup-*.exe when updating
+          Copy-Item "dist\QDM-Setup-${{ env.FASTDM_VERSION }}.exe" "dist\FastDM-Setup-${{ env.FASTDM_VERSION }}.exe"
 
       - name: Sign Firefox extension (only if AMO keys are set)
         if: ${{ env.AMO_JWT_ISSUER != '' }}
@@ -102,15 +104,15 @@ jobs:
         run: |
           npx --yes web-ext sign --channel=unlisted --source-dir extension/dist/firefox --artifacts-dir dist/xpi \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" || echo "Firefox signing failed"
-          cp dist/xpi/*.xpi "dist/FastDM-extension-firefox-${FASTDM_VERSION}.xpi" 2>/dev/null || true
+          cp dist/xpi/*.xpi "dist/QDM-extension-firefox-${FASTDM_VERSION}.xpi" 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FastDM-${{ env.FASTDM_VERSION }}
+          name: QDM-${{ env.FASTDM_VERSION }}
           path: |
-            dist/FastDM-Setup-*.exe
-            dist/FastDM-Portable-*.zip
-            dist/FastDM-extension-*
+            dist/QDM-Setup-*.exe
+            dist/QDM-Portable-*.zip
+            dist/QDM-extension-*
           retention-days: 30
 
       - name: Publish GitHub release
@@ -120,9 +122,10 @@ jobs:
           tag_name: ${{ github.event.release.tag_name || (env.AUTO_RELEASE == '1' && format('v{0}', env.FASTDM_VERSION)) || github.ref_name }}
           target_commitish: ${{ github.sha }}
           make_latest: true
-          name: FastDM ${{ env.FASTDM_VERSION }}
+          name: QDM ${{ env.FASTDM_VERSION }}
           body_path: RELEASE_NOTES.md
           files: |
+            dist/QDM-Setup-*.exe
             dist/FastDM-Setup-*.exe
-            dist/FastDM-Portable-*.zip
-            dist/FastDM-extension-*
+            dist/QDM-Portable-*.zip
+            dist/QDM-extension-*

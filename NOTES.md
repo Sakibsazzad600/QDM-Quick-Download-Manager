@@ -74,3 +74,14 @@ Next ideas:
 - When the app is closed the extension calls `sendNativeMessage`; the browser runs `FastDM.exe <origin>`,
   which starts `FastDM.exe --minimized --from-browser` detached and exits. Test: `tests/e2e_autostart.py`.
 - FastDM has to be opened once after install for the registration to exist.
+
+## Rename to QDM (v1.1.0)
+- User-visible name is QDM / Quick Download Manager. Python package, repo name and env var `FASTDM_DATA_DIR` stay as they were.
+- `%APPDATA%\FastDM` is moved to `%APPDATA%\QDM` on first start. The installer keeps the same AppId (upgrades in place),
+  deletes `FastDM.exe`, the old Start-menu folder, desktop shortcut and the `FastDM` autostart value.
+- Releases also carry `FastDM-Setup-<v>.exe` (a copy of the QDM installer) because versions ≤1.0.4 look for that name.
+
+## Languages
+- `app/fastdm/i18n.py`; built-in files in `app/fastdm/lang/*.json`, user files in `<data>/languages/*.json`.
+  English is the source text; `{}` in a key is a placeholder. Windows/menus are translated when shown, and
+  `setText`/`setToolTip`/… calls go through `tr()`. The browser extension is English only.

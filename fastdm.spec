@@ -1,7 +1,7 @@
 # PyInstaller build file:  pyinstaller --noconfirm fastdm.spec
 from PyInstaller.utils.hooks import collect_data_files
 
-datas = [("app/assets", "assets")]
+datas = [("app/assets", "assets"), ("app/fastdm/lang", "fastdm/lang")]
 datas += collect_data_files("qtawesome")
 
 excluded = [
@@ -30,11 +30,11 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="FastDM",
+    name="QDM",
     icon="app/assets/fastdm.ico",
     console=False,
     disable_windowed_traceback=False,
     version="build/version_info.txt",
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="FastDM")
+coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="QDM")

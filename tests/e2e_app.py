@@ -1,4 +1,4 @@
-"""Run FastDM headless for browser end-to-end tests."""
+"""Run QDM headless for browser end-to-end tests."""
 import json, os, sys, tempfile, time
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ["FASTDM_DATA_DIR"] = tempfile.mkdtemp()

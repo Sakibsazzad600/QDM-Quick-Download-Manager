@@ -1,4 +1,4 @@
-/* FastDM content script: video download button, Alt+click bypass, link collector. */
+/* QDM content script: video download button, Alt+click bypass, link collector. */
 (() => {
   "use strict";
   if (window.__fastdmLoaded) return;
@@ -85,7 +85,7 @@
           all: initial; box-sizing: border-box; display: inline-flex; align-items: center; gap: 7px;
           height: 34px; padding: 0 14px 0 10px; border-radius: 17px; cursor: pointer;
           font: 600 13px/1 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color: #fff;
-          background: linear-gradient(135deg, #3b82f6, #06b6d4);
+          background: linear-gradient(135deg, #6d28d9, #a855f7);
           box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.18);
           transition: transform .12s ease, opacity .15s ease, filter .12s ease; opacity: .96;
         }
@@ -103,7 +103,7 @@
         button.sz-logo { height: auto; padding: 0; background: none; box-shadow: none; gap: 3px; align-items: flex-start; opacity: 1; }
         button.sz-logo:hover { transform: none; filter: none; }
         button.sz-logo .logo { width: 30px; height: 30px; border-radius: 8px;
-          background: linear-gradient(135deg, #3b82f6, #06b6d4);
+          background: linear-gradient(135deg, #6d28d9, #a855f7);
           box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.2); transition: transform .12s ease, filter .12s ease; }
         button.sz-logo .logo:hover { transform: translateY(-1px); filter: brightness(1.1); }
         button.sz-logo svg { width: 18px; height: 18px; }
@@ -113,7 +113,7 @@
         button.sz-logo .x:hover { background: rgba(220,38,38,.9); }
         button.sz-logo.busy .logo { filter: grayscale(.4) brightness(.85); }
       </style>
-      <button class="sz-logo" title="Download this video with FastDM">
+      <button class="sz-logo" title="Download this video with QDM">
         <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 4v10"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 16.5v1.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1.5"/>
         </svg></span>
@@ -136,14 +136,14 @@
       e.preventDefault();
       if (!current) return;
       btn.classList.add("busy");
-      label.textContent = "Sending to FastDM…";
+      label.textContent = "Sending to QDM…";
       const src = current.currentSrc || current.src || "";
       const pageUrl = videoPageUrl(current);
       let res = null;
       try {
         res = await api.runtime.sendMessage({ type: "video", src, pageUrl, title: document.title });
       } catch (err) { /* ignore */ }
-      label.textContent = res && res.ok ? "Sent to FastDM ✓" : (res && res.reason === "not-running" ? "Start FastDM first" : "Could not send");
+      label.textContent = res && res.ok ? "Sent to QDM ✓" : (res && res.reason === "not-running" ? "Start QDM first" : "Could not send");
       setTimeout(() => { label.textContent = "Download"; btn.classList.remove("busy"); }, 2200);
     });
     (document.documentElement || document.body).appendChild(host);

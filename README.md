@@ -1,21 +1,21 @@
-<p align="center"><img src="app/assets/logo-256.png" width="96" alt="FastDM logo"></p>
+<p align="center"><img src="app/assets/logo-256.png" width="96" alt="QDM logo"></p>
 
-<h1 align="center">FastDM</h1>
+<h1 align="center">QDM</h1>
 <p align="center">IDM-এর মতো দ্রুত download manager: multi-connection download, browser extension, YouTube/video download, queue আর scheduler।</p>
 
 ---
 
 ## Install (Windows)
 
-1. [Releases](https://github.com/Sakibsazzad600/fastdm/releases) পেজ থেকে সর্বশেষ **FastDM-Setup-x.y.z.exe** নামাও।
+1. [Releases](https://github.com/Sakibsazzad600/fastdm/releases) পেজ থেকে সর্বশেষ **QDM-Setup-x.y.z.exe** নামাও।
 2. চালাও। "Windows protected your PC" দেখালে **More info → Run anyway** দাও (installer-এ paid code-signing certificate নেই, তাই এই সতর্কবার্তা আসে)।
-3. Install শেষে FastDM চালু হবে। এরপর Windows চালু হলে এটা নিজে থেকে tray-তে চালু থাকবে।
+3. Install শেষে QDM চালু হবে। এরপর Windows চালু হলে এটা নিজে থেকে tray-তে চালু থাকবে।
 
-পরে নতুন version এলে FastDM নিজেই জানাবে, **Update now** চাপলেই হবে।
+পরে নতুন version এলে QDM নিজেই জানাবে, **Update now** চাপলেই হবে।
 
 ## Browser extension
 
-FastDM install করলে extension-এর folder-ও সাথে আসে: Start menu → **FastDM → Browser extension folder**।
+QDM install করলে extension-এর folder-ও সাথে আসে: Start menu → **QDM → Browser extension folder**।
 
 **Chrome / Edge / Brave / Opera**
 
@@ -25,7 +25,7 @@ FastDM install করলে extension-এর folder-ও সাথে আসে: 
 
 **Firefox**: release-এ signed `.xpi` থাকলে সেটা Firefox-এ টেনে ছেড়ে দাও। না থাকলে test করার জন্য `about:debugging` → *This Firefox* → *Load Temporary Add-on* → `extension\firefox\manifest.json` (Firefox বন্ধ করলে এটা চলে যায়)।
 
-> কোনো link-এ **Alt** চেপে ক্লিক করলে FastDM সেটা ধরবে না, browser নিজেই নামাবে।
+> কোনো link-এ **Alt** চেপে ক্লিক করলে QDM সেটা ধরবে না, browser নিজেই নামাবে।
 
 ## Features
 

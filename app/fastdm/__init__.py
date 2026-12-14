@@ -1,7 +1,9 @@
-"""FastDM - a fast, friendly download manager."""
+"""QDM - a fast, friendly download manager."""
 
-__version__ = "1.0.4"
-APP_NAME = "FastDM"
+__version__ = "1.1.0"
+APP_NAME = "QDM"
+APP_FULL_NAME = "Quick Download Manager"
+LEGACY_NAME = "FastDM"  # old name: data folder, autostart entry and update files are migrated
 GITHUB_REPO = "Sakibsazzad600/fastdm"
 SERVER_PORT = 9614
 

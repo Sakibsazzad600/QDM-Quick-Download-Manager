@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLineEdit,
+    QMessageBox,
     QListWidget,
     QListWidgetItem,
     QPlainTextEdit,
@@ -24,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import APP_NAME, __version__, media
+from .. import APP_NAME, __version__, i18n, media
 from ..config import CATEGORY_ORDER, DEFAULT_CAPTURE_EXTS, DATA_DIR
 from ..secure import protect, unprotect
 from . import icons, theme
@@ -66,7 +67,7 @@ def page(title, subtitle=""):
 class SettingsDialog(BaseDialog):
     def __init__(self, ctl, parent=None, start_page=0):
         super().__init__(parent, "", None, "", 860)
-        self.setWindowTitle("Settings – FastDM")
+        self.setWindowTitle("Settings – QDM")
         self.setMinimumHeight(580)
         self.ctl = ctl
         s = ctl.settings
@@ -89,7 +90,7 @@ class SettingsDialog(BaseDialog):
 
         # General
         w, lay, f = page("General")
-        self.start_win = QCheckBox("Start FastDM (in the tray) when Windows starts")
+        self.start_win = QCheckBox("Start QDM (in the tray) when Windows starts")
         self.start_win.setChecked(bool(s.get("start_with_windows")))
         self.start_win.setEnabled(sys.platform.startswith("win"))
         self.tray = QCheckBox("Keep running in the tray when the window is closed")
@@ -106,10 +107,18 @@ class SettingsDialog(BaseDialog):
         self.dup = QComboBox()
         self.dup.addItems(["Ask / keep both (rename new file)", "Always rename new file", "Overwrite existing file"])
         self.dup.setCurrentIndex({"ask": 0, "rename": 1, "overwrite": 2}.get(s.get("duplicate_action"), 0))
-        self.updates = QCheckBox("Check for FastDM updates automatically")
+        self.updates = QCheckBox("Check for QDM updates automatically")
         self.updates.setChecked(bool(s.get("check_app_updates")))
         for cb in (self.start_win, self.tray, self.clip, self.awake, self.updates):
             f.addRow(cb)
+        self.lang = QComboBox()
+        for code, name in i18n.available():
+            self.lang.addItem(name, code)
+        self.lang.setCurrentIndex(max(0, self.lang.findData(s.get("language") or "en")))
+        lrow = QHBoxLayout()
+        lrow.addWidget(self.lang, 1)
+        lrow.addWidget(button("Add a language…", "mdi6.translate", slot=self._add_language))
+        f.addRow(label("Language", "Muted"), lrow)
         f.addRow(label("Theme", "Muted"), self.theme)
         f.addRow(label("If file exists", "Muted"), self.dup)
         lay.addStretch()
@@ -162,7 +171,7 @@ class SettingsDialog(BaseDialog):
 
         # Browser
         w, lay, f = page("Browser integration",
-                         "Install the FastDM extension in Chrome, Edge, Brave, Opera or Firefox to catch downloads "
+                         "Install the QDM extension in Chrome, Edge, Brave, Opera or Firefox to catch downloads "
                          "automatically. Hold Alt while clicking a link to let the browser download it instead.")
         self.capture = QCheckBox("Take over downloads from the browser")
         self.capture.setChecked(bool(s.get("browser_capture")))
@@ -244,7 +253,7 @@ class SettingsDialog(BaseDialog):
         self.stack.addWidget(w)
 
         # Logins
-        w, lay, f = page("Site logins", "FastDM uses these when a site asks for a username and password. "
+        w, lay, f = page("Site logins", "QDM uses these when a site asks for a username and password. "
                                         "Passwords are encrypted with your Windows account.")
         self.logins = QTreeWidget()
         self.logins.setHeaderLabels(["Site", "Username", "Password"])
@@ -278,12 +287,12 @@ class SettingsDialog(BaseDialog):
         f.addRow(self.n_sound)
         tb = QHBoxLayout()
         tb.addWidget(button("Test notification", "mdi6.bell-ring-outline", slot=lambda: self.ctl.notify(
-            "Download complete", "This is how FastDM tells you a download is done.")))
+            "Download complete", "This is how QDM tells you a download is done.")))
         tb.addWidget(button("Test 'complete' box", "mdi6.check-circle-outline", slot=self._test_box))
         tb.addStretch()
         f.addRow(tb)
         f.addRow(label("No corner notification? In Windows Settings → System → Notifications, make sure "
-                       "notifications are on for FastDM and Do not disturb / Focus is off.", "Muted", wrap=True))
+                       "notifications are on for QDM and Do not disturb / Focus is off.", "Muted", wrap=True))
         lay.addStretch()
         self.stack.addWidget(w)
 
@@ -383,6 +392,14 @@ class SettingsDialog(BaseDialog):
         it.folder = self.ctl.settings.folder_for_category("Compressed")
         self.ctl.show_complete_box(it, modal=True)
 
+    def _add_language(self):
+        from .widgets import open_folder
+
+        path = i18n.write_template()
+        QMessageBox.information(self, "Add a language…",
+                                "To add a language, fill in the template file and save it as a new file in this folder.")
+        open_folder(str(path))
+
     def _pick_scanner(self):
         p, _ = QFileDialog.getOpenFileName(self, "Choose virus scanner", "", "Programs (*.exe);;All files (*)")
         if p:
@@ -448,7 +465,14 @@ class SettingsDialog(BaseDialog):
         s.set("virus_scanner", self.scanner.text().strip())
         s.set("virus_scanner_args", self.scan_args.text().strip())
         s.save()
-        self.ctl.settings_changed(theme_changed=old_theme != s.get("theme"), port_changed=old_port != s.get("server_port"))
+        new_lang = self.lang.currentData() or "en"
+        lang_changed = new_lang != i18n.current()
+        if lang_changed:
+            s.set("language", new_lang)
+            i18n.set_language(new_lang)
+            self.ctl._make_tray_menu_again()
+        self.ctl.settings_changed(theme_changed=old_theme != s.get("theme") or lang_changed,
+                                  port_changed=old_port != s.get("server_port"))
         self.accept()
 
 
@@ -457,7 +481,7 @@ class LoginDialog(BaseDialog):
 
     def __init__(self, parent, site="", user="", pw=""):
         super().__init__(parent, "Site login", "mdi6.key-outline",
-                         "FastDM sends this username and password when the site asks for them.", 520)
+                         "QDM sends this username and password when the site asks for them.", 520)
         form = QFormLayout()
         form.setHorizontalSpacing(14)
         form.setVerticalSpacing(12)

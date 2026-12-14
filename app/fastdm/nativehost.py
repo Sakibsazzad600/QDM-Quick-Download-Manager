@@ -1,10 +1,10 @@
-"""Lets the browser extension start FastDM when it is not running.
+"""Lets the browser extension start QDM when it is not running.
 
 The extension calls ``runtime.sendNativeMessage``. Chrome/Edge/Brave/Firefox then
-run FastDM.exe with the extension origin as an argument (see ``is_host_launch``);
+run QDM.exe with the extension origin as an argument (see ``is_host_launch``);
 that short-lived process starts the real app in the background and exits.
 
-Registration is per-user (HKCU) and is refreshed every time FastDM starts, so it
+Registration is per-user (HKCU) and is refreshed every time QDM starts, so it
 also follows the portable version if it is moved.
 """
 from __future__ import annotations
@@ -42,7 +42,7 @@ def _exe() -> str | None:
 def manifests(exe: str) -> dict:
     common = {
         "name": NATIVE_HOST_NAME,
-        "description": "Starts FastDM for the FastDM browser extension",
+        "description": "Starts QDM for the QDM browser extension",
         "path": exe,
         "type": "stdio",
     }

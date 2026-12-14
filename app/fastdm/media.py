@@ -166,7 +166,7 @@ def update_ytdlp(settings=None) -> str:
         ensure_ytdlp(settings)
         return "yt-dlp installed"
     if not cmd[0].lower().endswith("yt-dlp.exe") and cmd[0] != str(TOOLS_DIR / "yt-dlp"):
-        return "yt-dlp is managed outside FastDM"
+        return "yt-dlp is managed outside QDM"
     try:
         out = subprocess.run(cmd + ["-U"], capture_output=True, text=True, timeout=180, creationflags=CREATE_NO_WINDOW)
         return (out.stdout or "") + (out.stderr or "")
@@ -492,7 +492,7 @@ class MediaDownloader:
         if self.proc.returncode != 0 and not files:
             msg = last_err or f"yt-dlp exited with code {self.proc.returncode}"
             if "Requested format is not available" in msg and not deno_path():
-                msg += " (video helper missing - restart FastDM and retry)"
+                msg += " (video helper missing - restart QDM and retry)"
             raise RuntimeError(msg)
         final = files[-1] if files else ""
         with item.lock:
