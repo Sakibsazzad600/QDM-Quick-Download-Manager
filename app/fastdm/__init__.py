@@ -1,10 +1,10 @@
 """QDM - a fast, friendly download manager."""
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 APP_NAME = "QDM"
 APP_FULL_NAME = "Quick Download Manager"
 LEGACY_NAME = "FastDM"  # old name: data folder, autostart entry and update files are migrated
-GITHUB_REPO = "Sakibsazzad600/fastdm"
+GITHUB_REPO = "Sakibsazzad600/QDM-Quick-Download-Manager"
 SERVER_PORT = 9614
 
 # Browser extension ids (Chromium id comes from the fixed key in extension/chromium-key.txt)

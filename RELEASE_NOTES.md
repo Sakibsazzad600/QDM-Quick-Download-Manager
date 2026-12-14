@@ -1,5 +1,8 @@
 ## QDM – Quick Download Manager
 
+### What's new in 1.1.2
+- The GitHub project moved to github.com/Sakibsazzad600/QDM-Quick-Download-Manager; updates now come from there.
+
 ### What's new in 1.1.1
 - 10 languages built in (Settings → General → Language): English, বাংলা, हिन्दी, اردو, العربية, Español, Français, Português, Bahasa Indonesia, 中文. Arabic and Urdu use a right-to-left layout.
 

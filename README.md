@@ -7,7 +7,7 @@
 
 ## Install (Windows)
 
-1. [Releases](https://github.com/Sakibsazzad600/fastdm/releases) পেজ থেকে সর্বশেষ **QDM-Setup-x.y.z.exe** নামাও।
+1. [Releases](https://github.com/Sakibsazzad600/QDM-Quick-Download-Manager/releases) পেজ থেকে সর্বশেষ **QDM-Setup-x.y.z.exe** নামাও।
 2. চালাও। "Windows protected your PC" দেখালে **More info → Run anyway** দাও (installer-এ paid code-signing certificate নেই, তাই এই সতর্কবার্তা আসে)।
 3. Install শেষে QDM চালু হবে। এরপর Windows চালু হলে এটা নিজে থেকে tray-তে চালু থাকবে।
 
