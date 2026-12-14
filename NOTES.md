@@ -96,3 +96,7 @@ Next ideas:
   `/agent/status|notify|exit|reload` (token, no Origin). QDM route `/control` (token): show, addurl, quit.
 - Tests: `tests/e2e_agent.py` (Python stand-in `tests/fake_agent.py` on Linux), `tests/agent_smoke.ps1` (real agent in CI),
   `tests/e2e_ext_update.py` (extension reloads itself after an update).
+
+## Pending for the next version (not released, by request)
+- Update check falls back to github.com/<repo>/releases/latest when the API answers 403 "rate limit exceeded"
+  (60 unauthenticated API calls per hour per IP; shared IPs in Bangladesh hit it). See `updater._check_web`.
