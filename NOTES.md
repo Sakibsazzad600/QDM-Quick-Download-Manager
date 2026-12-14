@@ -65,3 +65,12 @@ categories, speed limiter, proxy, site logins, virus scan, tray, auto-update, Si
 Next ideas:
 * Synchronization queue (re-check finished files for newer versions)
 * Android APK (later, separate project, probably Flutter)
+
+## Auto-start from the browser (v1.0.2)
+- The Chromium extension has a fixed `key` (extension/chromium-key.txt, public key only) so its id is always
+  `cbhdegabmoaagafnmgacbmjmfjlbhemg`. Firefox uses the gecko id.
+- On every start FastDM (frozen build only) writes native-messaging host manifests to `%APPDATA%\FastDM\native-host`
+  and registers `com.sakibsazzad600.fastdm` under HKCU for Chrome, Edge, Brave, Chromium, Vivaldi and Firefox.
+- When the app is closed the extension calls `sendNativeMessage`; the browser runs `FastDM.exe <origin>`,
+  which starts `FastDM.exe --minimized --from-browser` detached and exits. Test: `tests/e2e_autostart.py`.
+- FastDM has to be opened once after install for the registration to exist.

@@ -160,7 +160,7 @@ class Controller:
                 self.batch(text="\n".join(urls))
 
     def new_download(self, url, referer="", cookies=None, user_agent="", filename="", page_url="", kind=None,
-                     auth_user="", auth_pass="", size=-1, from_browser=False, force_dialog=False):
+                     auth_user="", auth_pass="", size=-1, from_browser=False, force_dialog=False, alt=None):
         url = (url or "").strip()
         if not url:
             return
@@ -197,6 +197,7 @@ class Controller:
                             filename=filename or "", page_url=page_url or "", auth_user=auth_user, auth_pass=auth_pass)
         if size and size > 0:
             item.size = size
+        item.media_alt = [a for a in (alt or []) if isinstance(a, dict) and str(a.get("url", "")).startswith("http")][:10]
         is_media = kind == "media" or (kind is None and media.is_media_url(url))
         if is_media:
             item.kind = M.KIND_MEDIA
@@ -303,6 +304,7 @@ class Controller:
             kind=kind,
             size=int(data.get("size") or -1),
             from_browser=True,
+            alt=data.get("alt") or [],
         )
 
     def _handle_ext_batch(self, data):
@@ -617,6 +619,8 @@ class Controller:
     def handle_message(self, msg: str):
         """Message from a second FastDM instance."""
         msg = (msg or "").strip()
+        if msg == "noop":
+            return
         if msg and looks_like_url(msg):
             self.new_download(msg)
         else:

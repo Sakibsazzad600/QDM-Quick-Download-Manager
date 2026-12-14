@@ -89,6 +89,7 @@ class DownloadItem:
     media_format: str = ""  # yt-dlp -f value or preset key
     media_title: str = ""
     media_thumb: str = ""
+    media_alt: list = field(default_factory=list)  # streams the browser was playing: [{url,type,size,ct}]
     media_audio_only: str = ""  # "", "mp3", "m4a"
     media_playlist: bool = False
     media_subs: bool = False

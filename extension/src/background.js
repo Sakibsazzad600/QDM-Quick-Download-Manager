@@ -4,7 +4,7 @@
 const api = globalThis.browser ?? globalThis.chrome;
 const IS_FIREFOX = typeof globalThis.browser !== "undefined" && navigator.userAgent.includes("Firefox");
 
-const DEFAULTS = { enabled: true, port: 9614, videoButton: true, videoButtonSize: "small" };
+const DEFAULTS = { enabled: true, port: 9614, videoButton: true, videoButtonSize: "logo" };
 let settings = { ...DEFAULTS };
 let appInfo = null;
 let appInfoTime = 0;
@@ -104,6 +104,7 @@ async function sendDownload(d) {
     kind: d.kind || "link",
     title: d.title || "",
     cookies: await cookiesFor(d.url),
+    alt: d.alt || [],
   };
   if (d.pageUrl && d.pageUrl !== d.url) {
     // page cookies too (useful for video sites / CDNs that check them)
@@ -114,13 +115,44 @@ async function sendDownload(d) {
   return post("/download", payload);
 }
 
+// Start the FastDM app through native messaging (registered by the app itself).
+const NATIVE_HOST = "com.sakibsazzad600.fastdm";
+let launching = null;
+
+async function launchApp() {
+  try {
+    await api.runtime.sendNativeMessage(NATIVE_HOST, { cmd: "start" });
+  } catch (e) {
+    // "Native host has exited" is normal: the helper starts FastDM and quits.
+  }
+}
+
+// Make sure the app is running; start it if needed. Returns ping info or null.
+async function ensureApp(timeoutMs = 20000) {
+  let info = await ping(true);
+  if (info) return info;
+  if (!launching) {
+    launching = (async () => {
+      await launchApp();
+      const end = Date.now() + timeoutMs;
+      while (Date.now() < end) {
+        await new Promise((r) => setTimeout(r, 600));
+        const i = await ping(true);
+        if (i) return i;
+      }
+      return null;
+    })().finally(() => { setTimeout(() => { launching = null; }, 0); });
+  }
+  return launching;
+}
+
 function notifyNotRunning() {
   try {
     api.notifications.create({
       type: "basic",
       iconUrl: api.runtime.getURL("icons/icon-128.png"),
       title: "FastDM is not running",
-      message: "Start the FastDM app on your PC, then try again.",
+      message: "FastDM could not be started. Open FastDM once from the Start menu, then try again.",
     });
   } catch (e) { /* ignore */ }
 }
@@ -163,15 +195,22 @@ api.downloads.onCreated.addListener(async (item) => {
   const url = item.finalUrl || item.url || "";
   if (!/^https?:/i.test(url)) return; // blob:, data:, file: stay in the browser
   if (item.byExtensionId && item.byExtensionId === api.runtime.id) return;
-  const info = await ping();
-  if (!info || !info.capture) return;
-  if (excluded(url, info.excluded) || excluded(item.referrer || "", info.excluded)) return;
+  let info = await ping();
+  let paused = false;
+  if (!info) {
+    // app closed: hold the browser download, start FastDM, then decide
+    try { await api.downloads.pause(item.id); paused = true; } catch (e) { /* ignore */ }
+    info = await ensureApp(15000);
+  }
+  const giveBack = () => { if (paused) api.downloads.resume(item.id).catch?.(() => {}); };
+  if (!info || !info.capture) return giveBack();
+  if (excluded(url, info.excluded) || excluded(item.referrer || "", info.excluded)) return giveBack();
   const name = baseName(item.filename) || fileFromUrl(url);
   const ext = extOf(name);
   const mime = (item.mime || "").toLowerCase();
   const exts = info.exts || [];
   const take = ext ? exts.includes(ext) : (mime && !mime.startsWith("text/") && !mime.includes("html") && !mime.includes("json"));
-  if (!take) return;
+  if (!take) return giveBack();
   try {
     await api.downloads.cancel(item.id);
   } catch (e) {
@@ -206,7 +245,7 @@ api.runtime.onStartup?.addListener(makeMenus);
 
 api.contextMenus.onClicked.addListener(async (info, tab) => {
   const page = tab?.url || info.pageUrl || "";
-  if (!(await ping(true))) {
+  if (!(await ensureApp())) {
     notifyNotRunning();
     return;
   }
@@ -272,13 +311,27 @@ function addMedia(tabId, entry) {
   saveMedia();
 }
 
+// Facebook/Instagram players fetch one file in many byte ranges: strip the range
+// parameters so we keep a single entry that downloads the whole stream.
+function normalizeMediaUrl(url) {
+  try {
+    const u = new URL(url);
+    if (/(fbcdn\.net|cdninstagram\.com)$/i.test(u.hostname)) {
+      u.searchParams.delete("bytestart");
+      u.searchParams.delete("byteend");
+      return u.toString();
+    }
+  } catch (e) { /* ignore */ }
+  return url;
+}
+
 api.webRequest.onHeadersReceived.addListener(
   (d) => {
     if (d.tabId < 0) return;
     const h = {};
     for (const x of d.responseHeaders || []) h[x.name.toLowerCase()] = x.value || "";
     const ct = (h["content-type"] || "").toLowerCase().split(";")[0].trim();
-    const url = d.url;
+    const url = normalizeMediaUrl(d.url);
     if (/googlevideo\.com\/videoplayback/i.test(url)) return; // YouTube chunks: use the page instead
     let type = null;
     if (ct.includes("mpegurl") || /\.m3u8(\?|#|$)/i.test(url)) type = "hls";
@@ -288,7 +341,7 @@ api.webRequest.onHeadersReceived.addListener(
     if (type === "video" || type === "audio") {
       if (/\.(ts|m4s|m4f|aac)(\?|#|$)/i.test(url) || ct === "video/mp2t") return; // stream fragments
       const total = parseInt((h["content-range"] || "").split("/")[1] || h["content-length"] || "0", 10) || 0;
-      if (total && total < 300 * 1024) return;
+      if (total && total < 300 * 1024 && !/(fbcdn\.net|cdninstagram\.com)/i.test(url)) return;
       addMedia(d.tabId, { url, type, size: total, ct, time: Date.now(), name: fileFromUrl(url) });
     } else {
       addMedia(d.tabId, { url, type, size: 0, ct, time: Date.now(), name: fileFromUrl(url) });
@@ -326,7 +379,12 @@ async function downloadVideo(tab, src, pageUrl) {
   const title = tab?.title || "";
   if (MEDIA_SITES.test(pageUrl) || MEDIA_SITES.test(tabUrl)) {
     const target = MEDIA_SITES.test(pageUrl) ? pageUrl : tabUrl;
-    return sendDownload({ url: target, referer: tabUrl, pageUrl: target, kind: "page", title });
+    // what the browser is actually playing: a fallback for stories and players yt-dlp can't read
+    const alt = (tab ? media.get(tab.id) || [] : [])
+      .filter((m) => m.type === "video" || m.type === "audio")
+      .slice(-10).reverse()
+      .map((m) => ({ url: m.url, type: m.type, size: m.size || 0, ct: m.ct || "" }));
+    return sendDownload({ url: target, referer: tabUrl, pageUrl: target, kind: "page", title, alt });
   }
   if (src && /^https?:/i.test(src) && !/\.m3u8|\.mpd/i.test(src)) {
     return sendDownload({ url: src, referer: tabUrl, pageUrl: tabUrl, kind: "file", title });
@@ -354,18 +412,22 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         bypassUntil = Date.now() + 5000;
         return { ok: true };
       case "video": {
-        if (!(await ping(true))) {
+        if (!(await ensureApp())) {
           notifyNotRunning();
           return { ok: false, reason: "not-running" };
         }
         const ok = await downloadVideo(sender.tab, msg.src || "", msg.pageUrl || sender.url || "");
         return { ok };
       }
+      case "startApp": {
+        return { app: await ensureApp() };
+      }
       case "status": {
         const info = await ping(true);
         return { app: info, settings, media: media.get(msg.tabId) || [] };
       }
       case "downloadMedia": {
+        await ensureApp();
         const tab = await api.tabs.get(msg.tabId).catch(() => null);
         const page = tab?.url || "";
         const ok = await sendDownload({
@@ -375,11 +437,13 @@ api.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         return { ok };
       }
       case "downloadPage": {
+        await ensureApp();
         const tab = await api.tabs.get(msg.tabId).catch(() => null);
         const ok = tab ? await downloadVideo(tab, "", tab.url) : false;
         return { ok };
       }
       case "allLinks": {
+        await ensureApp();
         const tab = await api.tabs.get(msg.tabId).catch(() => null);
         if (!tab) return { ok: false };
         let links = [];

@@ -374,9 +374,18 @@ class MediaDialog(BaseDialog):
             self.err.show()
             self.retry.show()
             self.vtitle.setText(self.item.media_title or self.item.page_url or self.item.url)
-            # still allow a best-quality attempt
-            self._fill([{"key": "best", "label": "Best quality (auto)", "size": 0},
-                        {"key": "mp3", "label": "Audio only – MP3", "size": 0}])
+            # still let the user pick an exact quality (yt-dlp picks the closest one)
+            opts = [{"key": "best", "label": "Best quality (auto)", "size": 0}]
+            for h, tag in ((2160, " 4K"), (1440, " 2K"), (1080, " HD"), (720, " HD"), (480, ""), (360, ""), (240, ""), (144, "")):
+                opts.append({"key": f"h{h}", "label": f"{h}p{tag}  (if available)", "size": 0})
+            opts += [{"key": "mp3", "label": "Audio only – MP3", "size": 0},
+                     {"key": "m4a", "label": "Audio only – M4A (original)", "size": 0}]
+            alt = self._alt_options()
+            if alt:
+                self.subtitle_label.setText("Could not read this page – you can still save what the browser is playing.")
+            self._fill(alt + opts if alt else opts)
+            if alt:
+                self.qlist.setCurrentRow(0)
             return
         self.info = info
         self.subtitle_label.setText("Choose the quality you want.")
@@ -394,9 +403,19 @@ class MediaDialog(BaseDialog):
             self.playlist.setChecked(True)
             self.playlist.setText(f"Download the whole playlist ({info.get('entries', 0)} videos)")
         self.subs.setEnabled(True)
-        self._fill(info["options"])
+        self._fill(info["options"] + self._alt_options())
         if info.get("thumbnail"):
             run_bg(lambda u: requests.get(u, timeout=15).content, self._thumb, info["thumbnail"])
+
+    def _alt_options(self):
+        """Streams the extension saw the browser play (stories, players yt-dlp can't read)."""
+        out = []
+        for i, a in enumerate(self.item.media_alt or []):
+            kind = "Audio" if a.get("type") == "audio" else "Video"
+            ext = media.alt_ext(a)
+            size = int(a.get("size") or 0)
+            out.append({"key": f"alt:{i}", "label": f"{kind} from browser player  ({ext.upper()})", "size": size})
+        return out
 
     def _thumb(self, data, err):
         if err or not data:
@@ -410,7 +429,7 @@ class MediaDialog(BaseDialog):
         default = self.ctl.settings.get("video_default_quality") or "best"
         sel = 0
         for i, o in enumerate(options):
-            ic = "mdi6.music-note" if o["key"] in ("mp3", "m4a") else ("mdi6.star-four-points-outline" if o["key"] == "best" else "mdi6.video-outline")
+            ic = "mdi6.web" if o["key"].startswith("alt:") else "mdi6.music-note" if o["key"] in ("mp3", "m4a") else ("mdi6.star-four-points-outline" if o["key"] == "best" else "mdi6.video-outline")
             text = o["label"] + (f"      ~{human_size(o['size'])}" if o.get("size") else "")
             li = QListWidgetItem(icons.icon(ic, theme.c("muted")), text)
             li.setData(Qt.UserRole, o["key"])
@@ -435,6 +454,23 @@ class MediaDialog(BaseDialog):
     def _apply(self):
         it = self.item
         key = self._key()
+        if key.startswith("alt:"):
+            a = it.media_alt[int(key[4:])]
+            title = (self.info or {}).get("title") or it.media_title or "video"
+            it.kind = M.KIND_HTTP
+            it.page_url = it.page_url or it.url
+            it.referer = it.referer or it.page_url
+            it.url = a["url"]
+            it.media_format = it.media_audio_only = ""
+            it.media_playlist = False
+            it.media_title = title
+            ext = media.alt_ext(a)
+            name = self.name.text().strip() or title
+            it.filename = sanitize_filename(os.path.splitext(name)[0] + "." + ext)
+            it.size = int(a.get("size") or 0) or -1
+            it.category = "Music" if a.get("type") == "audio" else "Video"
+            it.folder = self.folder.path() or self.ctl.settings.folder_for_category(it.category)
+            return
         it.kind = M.KIND_MEDIA
         it.media_audio_only = key if key in ("mp3", "m4a") else ""
         it.media_format = "" if key in ("mp3", "m4a") else key

@@ -23,7 +23,18 @@ function setStatus(app) {
   const s = $("status");
   s.className = "status " + (app ? "ok" : "bad");
   s.querySelector("span").textContent = app ? `Connected to FastDM ${app.version}` : "FastDM app is not running";
+  $("startApp").hidden = !!app;
 }
+
+$("startApp").addEventListener("click", async () => {
+  $("startApp").disabled = true;
+  $("startApp").textContent = "Starting…";
+  const r = await api.runtime.sendMessage({ type: "startApp" });
+  $("startApp").disabled = false;
+  $("startApp").textContent = "Start FastDM";
+  if (!r || !r.app) toast("Could not start FastDM. Open it once from the Start menu.");
+  load();
+});
 
 function renderMedia(list) {
   const box = $("media");
@@ -72,7 +83,7 @@ async function load() {
   const s = (st && st.settings) || {};
   $("enabled").checked = s.enabled !== false;
   $("videoButton").checked = s.videoButton !== false;
-  $("videoButtonSize").value = s.videoButtonSize || "small";
+  $("videoButtonSize").value = (!s.videoButtonSize || s.videoButtonSize === "icon") ? "logo" : s.videoButtonSize;
   $("port").value = s.port || 9614;
   renderMedia((st && st.media) || []);
 }

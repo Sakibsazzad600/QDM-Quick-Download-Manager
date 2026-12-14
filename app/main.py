@@ -25,6 +25,10 @@ def main():
     args = [a for a in sys.argv[1:]]
     if "--selftest" in args:
         return selftest()
+    from fastdm import nativehost
+
+    if nativehost.is_host_launch(args):
+        return nativehost.run_host()
     minimized = "--minimized" in args
     url = next((a for a in args if a.startswith(("http://", "https://", "ftp://"))), "")
 
@@ -54,7 +58,7 @@ def main():
     sock = QLocalSocket()
     sock.connectToServer(key)
     if sock.waitForConnected(400):
-        sock.write((url or "show").encode("utf-8"))
+        sock.write((url or ("noop" if "--from-browser" in args else "show")).encode("utf-8"))
         sock.flush()
         sock.waitForBytesWritten(1000)
         sock.disconnectFromServer()
@@ -67,6 +71,7 @@ def main():
     from fastdm.app import Controller
 
     ctl = Controller(app, start_hidden=minimized)
+    nativehost.register()
 
     QLocalServer.removeServer(key)
     server = QLocalServer()

@@ -233,6 +233,8 @@ def fetch_info(item: DownloadItem, settings, timeout=120) -> dict:
     stdout = out.stdout.decode("utf-8", "replace")
     if out.returncode != 0 or not stdout.strip():
         err = out.stderr.decode("utf-8", "replace").strip().splitlines()
+        log.warning("yt-dlp info failed for %s (deno=%s, cookies=%d):\n%s", item.url, deno_path(),
+                    len(item.cookies or []), "\n".join(err[-25:]))
         msg = next((l for l in reversed(err) if "ERROR" in l), err[-1] if err else "yt-dlp failed")
         raise RuntimeError(msg.replace("ERROR: ", ""))
     data = json.loads(stdout)
@@ -280,6 +282,17 @@ def simplify_info(data: dict) -> dict:
         opts.append({"key": "m4a", "label": "Audio only – M4A (original)", "size": best_audio})
     info["options"] = opts
     return info
+
+
+def alt_ext(a: dict) -> str:
+    ct = (a.get("ct") or "").lower()
+    m = re.search(r"\.(mp4|webm|m4a|mp3|mkv|mov|ogg|aac|flv)(\?|$)", a.get("url") or "", re.I)
+    if m:
+        return m.group(1).lower()
+    for k, v in (("webm", "webm"), ("mpeg", "mp3"), ("ogg", "ogg"), ("audio/mp4", "m4a")):
+        if k in ct:
+            return v
+    return "mp4"
 
 
 def format_args(key: str, container="mp4") -> list[str]:

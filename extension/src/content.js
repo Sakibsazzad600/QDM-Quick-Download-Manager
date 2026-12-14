@@ -5,7 +5,9 @@
   window.__fastdmLoaded = true;
   const api = globalThis.browser ?? globalThis.chrome;
   let enabled = true;
-  let size = "small"; // icon | small | normal
+  let size = "logo"; // logo | small | normal
+
+  function norm(v) { return v === "icon" || !v ? "logo" : v; }
 
   function applySize() {
     if (btn) btn.className = (btn.classList.contains("busy") ? "busy " : "") + "sz-" + size;
@@ -13,9 +15,9 @@
   }
 
   try {
-    api.storage.local.get({ videoButton: true, videoButtonSize: "small" }).then((s) => {
+    api.storage.local.get({ videoButton: true, videoButtonSize: "logo" }).then((s) => {
       enabled = s.videoButton !== false;
-      size = s.videoButtonSize || "small";
+      size = norm(s.videoButtonSize);
       applySize();
     });
     api.storage.onChanged.addListener((c, area) => {
@@ -25,7 +27,7 @@
         if (!enabled) hide();
       }
       if (c.videoButtonSize) {
-        size = c.videoButtonSize.newValue || "small";
+        size = norm(c.videoButtonSize.newValue);
         applySize();
       }
     });
@@ -97,14 +99,24 @@
         button.sz-small { height: 26px; padding: 0 9px 0 7px; border-radius: 13px; gap: 5px; font-size: 11.5px; }
         button.sz-small svg { width: 14px; height: 14px; }
         button.sz-small .x { margin-left: 3px; width: 14px; height: 14px; font-size: 11px; }
-        button.sz-icon { height: 26px; width: 26px; padding: 0; border-radius: 13px; justify-content: center; gap: 0; }
-        button.sz-icon svg { width: 15px; height: 15px; }
-        button.sz-icon .t, button.sz-icon .x { display: none; }
+        .logo { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+        button.sz-logo { height: auto; padding: 0; background: none; box-shadow: none; gap: 3px; align-items: flex-start; opacity: 1; }
+        button.sz-logo:hover { transform: none; filter: none; }
+        button.sz-logo .logo { width: 30px; height: 30px; border-radius: 8px;
+          background: linear-gradient(135deg, #3b82f6, #06b6d4);
+          box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.2); transition: transform .12s ease, filter .12s ease; }
+        button.sz-logo .logo:hover { transform: translateY(-1px); filter: brightness(1.1); }
+        button.sz-logo svg { width: 18px; height: 18px; }
+        button.sz-logo .t { display: none; }
+        button.sz-logo .x { margin: 0; width: 15px; height: 15px; border-radius: 8px; font-size: 11px;
+          background: rgba(15,23,42,.75); color: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+        button.sz-logo .x:hover { background: rgba(220,38,38,.9); }
+        button.sz-logo.busy .logo { filter: grayscale(.4) brightness(.85); }
       </style>
-      <button class="sz-small" title="Download this video with FastDM">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <button class="sz-logo" title="Download this video with FastDM">
+        <span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 4v10"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 16.5v1.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1.5"/>
-        </svg>
+        </svg></span>
         <span class="t">Download</span>
         <span class="x" title="Hide">×</span>
       </button>`;

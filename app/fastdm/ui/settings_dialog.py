@@ -246,11 +246,14 @@ class SettingsDialog(BaseDialog):
         self.logins.setHeaderLabels(["Site", "Username", "Password"])
         self.logins.setRootIsDecorated(False)
         self.logins.header().setSectionResizeMode(QHeaderView.Stretch)
+        self.logins.setUniformRowHeights(True)
+        self.logins.itemDoubleClicked.connect(lambda row, _c: self._edit_login(row))
         for e in s.get("logins") or []:
             self._add_login_row(e.get("site", ""), e.get("user", ""), unprotect(e.get("password", "")))
         lay.addWidget(self.logins, 1)
         hb = QHBoxLayout()
-        hb.addWidget(button("Add", "mdi6.plus", slot=lambda: self._add_login_row("example.com", "", "", edit=True)))
+        hb.addWidget(button("Add", "mdi6.plus", slot=lambda: self._edit_login(None)))
+        hb.addWidget(button("Edit", "mdi6.pencil-outline", slot=lambda: self._edit_login(self.logins.currentItem())))
         hb.addWidget(button("Remove", "mdi6.delete-outline", slot=self._remove_login))
         hb.addStretch()
         lay.addLayout(hb)
@@ -327,13 +330,30 @@ class SettingsDialog(BaseDialog):
         for w in (self.ptype, self.phost, self.pport, self.puser, self.ppass):
             w.setEnabled(on)
 
-    def _add_login_row(self, site, user, pw, edit=False):
-        row = QTreeWidgetItem([site, user, "•" * len(pw) if pw else ""])
+    def _add_login_row(self, site, user, pw):
+        row = QTreeWidgetItem([site, user, "•" * min(len(pw), 12) if pw else ""])
         row.setData(2, Qt.UserRole, pw)
-        row.setFlags(row.flags() | Qt.ItemIsEditable)
+        for c in range(3):
+            row.setSizeHint(c, QSize(0, 38))
         self.logins.addTopLevelItem(row)
-        if edit:
-            self.logins.editItem(row, 0)
+        return row
+
+    def _edit_login(self, row):
+        dlg = LoginDialog(self, row.text(0) if row else "", row.text(1) if row else "",
+                          (row.data(2, Qt.UserRole) or "") if row else "")
+        if not dlg.exec():
+            return
+        site, user, pw = dlg.values()
+        if not site:
+            return
+        if row is None:
+            row = self._add_login_row(site, user, pw)
+        else:
+            row.setText(0, site)
+            row.setText(1, user)
+            row.setText(2, "•" * min(len(pw), 12) if pw else "")
+            row.setData(2, Qt.UserRole, pw)
+        self.logins.setCurrentItem(row)
 
     def _remove_login(self):
         for row in self.logins.selectedItems():
@@ -393,9 +413,6 @@ class SettingsDialog(BaseDialog):
         for i in range(self.logins.topLevelItemCount()):
             row = self.logins.topLevelItem(i)
             pw = row.data(2, Qt.UserRole) or ""
-            shown = row.text(2)
-            if shown and set(shown) != {"•"}:
-                pw = shown  # user typed a new password
             if row.text(0).strip():
                 logins.append({"site": row.text(0).strip(), "user": row.text(1), "password": protect(pw)})
         s.set("logins", logins)
@@ -408,3 +425,41 @@ class SettingsDialog(BaseDialog):
         s.save()
         self.ctl.settings_changed(theme_changed=old_theme != s.get("theme"), port_changed=old_port != s.get("server_port"))
         self.accept()
+
+
+class LoginDialog(BaseDialog):
+    """Add or edit one saved site login, with normal-size fields."""
+
+    def __init__(self, parent, site="", user="", pw=""):
+        super().__init__(parent, "Site login", "mdi6.key-outline",
+                         "FastDM sends this username and password when the site asks for them.", 520)
+        form = QFormLayout()
+        form.setHorizontalSpacing(14)
+        form.setVerticalSpacing(12)
+        self.site = QLineEdit(site)
+        self.site.setPlaceholderText("example.com")
+        self.user = QLineEdit(user)
+        self.user.setPlaceholderText("Username or email")
+        self.pw = QLineEdit(pw)
+        self.pw.setEchoMode(QLineEdit.Password)
+        self.pw.setPlaceholderText("Password")
+        show = QCheckBox("Show password")
+        show.toggled.connect(lambda on: self.pw.setEchoMode(QLineEdit.Normal if on else QLineEdit.Password))
+        for w in (self.site, self.user, self.pw):
+            w.setMinimumHeight(38)
+        form.addRow(label("Site", "Muted"), self.site)
+        form.addRow(label("Username", "Muted"), self.user)
+        form.addRow(label("Password", "Muted"), self.pw)
+        form.addRow("", show)
+        self.body.addLayout(form)
+        self.buttons.addStretch()
+        self.buttons.addWidget(button("Cancel", slot=self.reject))
+        self.buttons.addWidget(button("Save", "mdi6.check", "Primary", slot=self.accept))
+        self.site.setFocus()
+
+    def values(self):
+        site = self.site.text().strip()
+        for pre in ("https://", "http://"):
+            if site.lower().startswith(pre):
+                site = site[len(pre):]
+        return site.split("/")[0], self.user.text().strip(), self.pw.text()

@@ -26,7 +26,7 @@ def manifest(target, version):
         "short_name": "FastDM",
         "version": version,
         "description": "Sends downloads and videos to the FastDM download manager for faster, resumable downloading.",
-        "permissions": ["downloads", "contextMenus", "cookies", "storage", "webRequest", "tabs", "notifications"],
+        "permissions": ["downloads", "contextMenus", "cookies", "storage", "webRequest", "tabs", "notifications", "nativeMessaging"],
         "host_permissions": ["<all_urls>"],
         "action": {
             "default_title": "FastDM",
@@ -49,6 +49,9 @@ def manifest(target, version):
         }
     else:
         m["background"] = {"service_worker": "background.js"}
+        # fixed key -> fixed extension id (cbhdegabmoaagafnmgacbmjmfjlbhemg), needed so the
+        # FastDM app can allow this extension to start it through native messaging
+        m["key"] = open(os.path.join(ROOT, "extension", "chromium-key.txt"), encoding="ascii").read().strip()
         m["minimum_chrome_version"] = "110"
     return m
 
