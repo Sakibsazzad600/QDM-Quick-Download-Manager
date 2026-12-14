@@ -109,7 +109,8 @@ DEFAULTS = {
     "browser_capture": True,
     "show_info_dialog": True,  # show "Download File Info" before starting
     "show_progress_dialog": True,
-    "show_complete_dialog": True,
+    "show_complete_dialog": True,  # IDM-style box in the middle of the screen
+    "notify_complete": True,  # small notification in the bottom-right corner
     "play_sound": True,
     "minimize_to_tray": True,
     "start_with_windows": True,

@@ -263,12 +263,22 @@ class SettingsDialog(BaseDialog):
         w, lay, f = page("Notifications")
         self.n_prog = QCheckBox("Show the progress window when a download starts")
         self.n_prog.setChecked(bool(s.get("show_progress_dialog")))
-        self.n_done = QCheckBox("Show the 'Download complete' window")
+        self.n_done = QCheckBox("Show the 'Download complete' box in the middle of the screen")
         self.n_done.setChecked(bool(s.get("show_complete_dialog")))
+        self.n_toast = QCheckBox("Show a notification in the bottom-right corner when a download finishes")
+        self.n_toast.setChecked(bool(s.get("notify_complete", True)))
         self.n_sound = QCheckBox("Play a sound when a download finishes")
         self.n_sound.setChecked(bool(s.get("play_sound")))
-        for cb in (self.n_prog, self.n_done, self.n_sound):
+        for cb in (self.n_prog, self.n_done, self.n_toast, self.n_sound):
             f.addRow(cb)
+        tb = QHBoxLayout()
+        tb.addWidget(button("Test notification", "mdi6.bell-ring-outline", slot=lambda: self.ctl.notify(
+            "Download complete", "This is how FastDM tells you a download is done.")))
+        tb.addWidget(button("Test 'complete' box", "mdi6.check-circle-outline", slot=self._test_box))
+        tb.addStretch()
+        f.addRow(tb)
+        f.addRow(label("No corner notification? In Windows Settings → System → Notifications, make sure "
+                       "notifications are on for FastDM and Do not disturb / Focus is off.", "Muted", wrap=True))
         lay.addStretch()
         self.stack.addWidget(w)
 
@@ -359,6 +369,15 @@ class SettingsDialog(BaseDialog):
         for row in self.logins.selectedItems():
             self.logins.takeTopLevelItem(self.logins.indexOfTopLevelItem(row))
 
+    def _test_box(self):
+        from ..models import DownloadItem
+
+        it = DownloadItem(url="https://example.com/sample.zip", filename="sample.zip")
+        it.size = 12_345_678
+        it.category = "Compressed"
+        it.folder = self.ctl.settings.folder_for_category("Compressed")
+        self.ctl.show_complete_box(it, modal=True)
+
     def _pick_scanner(self):
         p, _ = QFileDialog.getOpenFileName(self, "Choose virus scanner", "", "Programs (*.exe);;All files (*)")
         if p:
@@ -418,6 +437,7 @@ class SettingsDialog(BaseDialog):
         s.set("logins", logins)
         s.set("show_progress_dialog", self.n_prog.isChecked())
         s.set("show_complete_dialog", self.n_done.isChecked())
+        s.set("notify_complete", self.n_toast.isChecked())
         s.set("play_sound", self.n_sound.isChecked())
         s.set("virus_scan", self.scan.isChecked())
         s.set("virus_scanner", self.scanner.text().strip())

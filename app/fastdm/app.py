@@ -55,6 +55,7 @@ class Controller:
         self.manager.on.queue_done.append(self._queue_done)
         self.progress_dialogs: dict[str, ProgressDialog] = {}
         self._open_dialogs = 0
+        self._complete_dialogs = []  # keep a reference, or Qt deletes the window right away
         self._last_clip = QGuiApplication.clipboard().text()
         self._ignore_clip_until = 0.0
         self._ext_last_seen = 0.0
@@ -521,11 +522,23 @@ class Controller:
         elif choice == 3:
             self._after_action("shutdown")
         elif choice == 0 and self.settings.get("show_complete_dialog") and not item.queue:
-            d = CompleteDialog(self, item)
-            d.show()
-            d.raise_()
-        else:
-            self.notify("Download complete", item.filename)
+            self.show_complete_box(item)
+        if self.settings.get("notify_complete", True):
+            self.notify("Download complete", item.filename or item.media_title or "")
+
+    def show_complete_box(self, item, modal=False):
+        d = CompleteDialog(self, item)
+        if modal:  # e.g. the test button inside the (modal) Settings window
+            d.setWindowModality(Qt.ApplicationModal)
+        self._complete_dialogs.append(d)
+        d.destroyed.connect(lambda *_: self._complete_dialogs.remove(d) if d in self._complete_dialogs else None)
+        d.show()
+        scr = (self.app.primaryScreen().availableGeometry() if self.app.primaryScreen() else None)
+        if scr:
+            d.adjustSize()
+            d.move(scr.center().x() - d.width() // 2, scr.center().y() - d.height() // 2)
+        d.raise_()
+        d.activateWindow()
 
     def _failed(self, item):
         self.notify("Download failed", f"{item.filename or item.url}\n{item.error}")
