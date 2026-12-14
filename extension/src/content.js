@@ -126,14 +126,29 @@
       btn.classList.add("busy");
       label.textContent = "Sending to FastDM…";
       const src = current.currentSrc || current.src || "";
+      const pageUrl = videoPageUrl(current);
       let res = null;
       try {
-        res = await api.runtime.sendMessage({ type: "video", src, pageUrl: location.href, title: document.title });
+        res = await api.runtime.sendMessage({ type: "video", src, pageUrl, title: document.title });
       } catch (err) { /* ignore */ }
       label.textContent = res && res.ok ? "Sent to FastDM ✓" : (res && res.reason === "not-running" ? "Start FastDM first" : "Could not send");
       setTimeout(() => { label.textContent = "Download"; btn.classList.remove("busy"); }, 2200);
     });
     (document.documentElement || document.body).appendChild(host);
+  }
+
+  // On YouTube feeds/hover previews location.href is not the video's page: use the nearest watch link.
+  function videoPageUrl(v) {
+    try {
+      if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+        if (/^\/(watch|shorts\/)/.test(location.pathname)) return location.href;
+        const a = v.closest("a[href*='/watch?v='], a[href*='/shorts/']") ||
+          v.closest("ytd-rich-item-renderer, ytd-video-renderer, ytd-grid-video-renderer, ytd-compact-video-renderer, ytd-reel-video-renderer")
+            ?.querySelector("a[href*='/watch?v='], a[href*='/shorts/']");
+        if (a) return new URL(a.getAttribute("href"), location.href).href;
+      }
+    } catch (e) { /* ignore */ }
+    return location.href;
   }
 
   function place(v) {

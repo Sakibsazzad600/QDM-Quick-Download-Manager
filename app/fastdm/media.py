@@ -27,6 +27,7 @@ from .netutil import DEFAULT_UA, make_session, sanitize_filename, write_netscape
 log = logging.getLogger("fastdm.media")
 
 YTDLP_URL = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
+DENO_URL = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
 FFMPEG_URL = "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip"
 
 CREATE_NO_WINDOW = 0x08000000 if IS_WINDOWS else 0
@@ -72,6 +73,13 @@ def ffmpeg_path() -> str | None:
     if p.exists():
         return str(p)
     return shutil.which("ffmpeg")
+
+
+def deno_path() -> str | None:
+    p = TOOLS_DIR / _exe("deno")
+    if p.exists():
+        return str(p)
+    return shutil.which("deno")
 
 
 def _download_file(url, dest, progress=None, settings=None):
@@ -126,6 +134,31 @@ def ensure_ffmpeg(settings=None, progress=None) -> str | None:
         return ffmpeg_path()
 
 
+def ensure_deno(settings=None, progress=None) -> str | None:
+    """YouTube needs a JavaScript runtime (Deno) to solve its signature challenges.
+    Without it yt-dlp only sees thumbnails and reports "Requested format is not available"."""
+    with _tool_lock:
+        p = deno_path()
+        if p or not IS_WINDOWS:
+            return p
+        zpath = TEMP_DIR / "deno.zip"
+        try:
+            _download_file(DENO_URL, zpath, progress, settings)
+            with zipfile.ZipFile(zpath) as z:
+                for name in z.namelist():
+                    if os.path.basename(name) == "deno.exe":
+                        with z.open(name) as src, open(TOOLS_DIR / "deno.exe", "wb") as dst:
+                            shutil.copyfileobj(src, dst)
+        except Exception as e:  # keep going: non-YouTube sites do not need it
+            log.warning("could not install deno: %s", e)
+        finally:
+            try:
+                os.remove(zpath)
+            except OSError:
+                pass
+        return deno_path()
+
+
 def update_ytdlp(settings=None) -> str:
     """Self-update yt-dlp. Returns its output text."""
     cmd = ytdlp_cmd()
@@ -170,6 +203,11 @@ def _common_args(item: DownloadItem, settings, cookie_file: str | None) -> list[
     ff = ffmpeg_path()
     if ff:
         args += ["--ffmpeg-location", os.path.dirname(ff)]
+    dn = deno_path()
+    if dn:
+        args += ["--js-runtimes", f"deno:{dn}"]
+    # lets yt-dlp fetch its YouTube challenge-solver scripts if the build lacks them
+    args += ["--remote-components", "ejs:github"]
     return args
 
 
@@ -184,6 +222,8 @@ def _cookie_file_for(item: DownloadItem) -> str | None:
 def fetch_info(item: DownloadItem, settings, timeout=120) -> dict:
     """Run yt-dlp -J and return a simplified description of the media."""
     cmd = ensure_ytdlp(settings)
+    if re.search(r"youtu(\.be|be)", item.url or "", re.I):
+        ensure_deno(settings)
     cookie_file = _cookie_file_for(item)
     args = cmd + ["-J", "--flat-playlist"] + _common_args(item, settings, cookie_file)
     if not item.media_playlist:
@@ -342,6 +382,8 @@ class MediaDownloader:
             item.message = f"Installing video tools… {int(done * 100 / total) if total else 0}%"
 
         cmd = ensure_ytdlp(s, tool_progress)
+        if re.search(r"youtu(\.be|be)", item.url or "", re.I):
+            ensure_deno(s, tool_progress)
         if item.media_audio_only or "+" in format_args(item.media_format or "best")[1]:
             ensure_ffmpeg(s, tool_progress)
         if self.stop_event.is_set():
@@ -435,7 +477,10 @@ class MediaDownloader:
                 item.speed = 0
             return
         if self.proc.returncode != 0 and not files:
-            raise RuntimeError(last_err or f"yt-dlp exited with code {self.proc.returncode}")
+            msg = last_err or f"yt-dlp exited with code {self.proc.returncode}"
+            if "Requested format is not available" in msg and not deno_path():
+                msg += " (video helper missing - restart FastDM and retry)"
+            raise RuntimeError(msg)
         final = files[-1] if files else ""
         with item.lock:
             if final:
