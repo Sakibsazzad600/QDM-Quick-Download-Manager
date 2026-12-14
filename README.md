@@ -1,6 +1,6 @@
 <p align="center"><img src="app/assets/logo-256.png" width="96" alt="QDM logo"></p>
 
-<h1 align="center">QDM</h1>
+<h1 align="center">QDM – Quick Download Manager</h1>
 <p align="center">IDM-এর মতো দ্রুত download manager: multi-connection download, browser extension, YouTube/video download, queue আর scheduler।</p>
 
 ---
