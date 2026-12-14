@@ -205,8 +205,15 @@ class MainWindow(QMainWindow):
         self.search.textChanged.connect(lambda t: self.proxy.set_text(t))
         lay.addWidget(self.search)
         lay.addSpacing(6)
-        self.b_theme = tool_button("", "mdi6.white-balance-sunny" if theme.current["name"] == "dark" else "mdi6.weather-night",
-                                   "Switch light / dark theme", c.toggle_theme)
+        self.b_theme = tool_button("", "mdi6.palette-outline", "Theme")
+        self.b_theme.setPopupMode(self.b_theme.ToolButtonPopupMode.InstantPopup)
+        tmenu = QMenu(self)
+        cur = c.settings.get("theme") or "dark"
+        for key, (name, pal) in theme.THEMES.items():
+            a = tmenu.addAction(icons.icon("mdi6.circle", pal["accent"]), name, lambda k=key: c.set_theme(k))
+            a.setCheckable(True)
+            a.setChecked(key == cur)
+        self.b_theme.setMenu(tmenu)
         lay.addWidget(self.b_theme)
         more = tool_button("", "mdi6.dots-horizontal", "More")
         more.setPopupMode(more.ToolButtonPopupMode.InstantPopup)
@@ -216,6 +223,9 @@ class MainWindow(QMainWindow):
         menu.addSeparator()
         menu.addAction(icons.icon("mdi6.check-all"), "Delete all completed", c.delete_completed)
         menu.addAction(icons.icon("mdi6.play-pause"), "Resume all", c.resume_all)
+        menu.addSeparator()
+        c.fill_notice_menu(menu.addMenu(icons.icon("mdi6.bell-outline"), "When a download finishes"))
+        menu.addAction(c.keep_awake_action(menu))
         menu.addSeparator()
         menu.addAction(icons.icon("mdi6.puzzle-outline"), "Install browser extension…", c.extension_help)
         menu.addAction(icons.icon("mdi6.update"), "Check for updates", lambda: c.check_updates(manual=True))

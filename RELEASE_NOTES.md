@@ -1,6 +1,14 @@
-## FastDM 1.0.0 – first release
+## FastDM – automatic release
 
-**Install:** download `FastDM-Setup-1.0.0.exe` below and run it. If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+### What's new in 1.0.4
+- When a download finishes, choose **one**: a box in the middle (like IDM), a small notification in the bottom-right corner, or nothing. Change it in Settings → Notifications, the tray menu, or the ⋯ menu.
+- **Keep PC awake while downloading** (Settings → General, tray menu, ⋯ menu). The PC can sleep again as soon as downloads finish.
+- 8 themes: Dark, Light, Midnight Purple, Pure Black (AMOLED), Nord Frost, Emerald Night, Rose Light, Sky Light (palette button at the top right).
+- New versions are released automatically and FastDM asks to update (also checks every few hours while running).
+- The browser extension updates itself after FastDM updates, if it was loaded from FastDM's own *Browser extension folder*.
+- Earlier fixes (1.0.1–1.0.3): YouTube downloads (Deno helper), FastDM starts itself from the browser, logo-style video button, exact quality list, browser-player fallback for stories, bigger site-login form.
+
+**Install:** download `FastDM-Setup-*.exe` below and run it. If Windows shows "Windows protected your PC", click **More info → Run anyway**.
 
 **Browser extension:** after installing, open Start menu → FastDM → *Browser extension folder*. In Chrome/Edge/Brave go to `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and choose the `chromium` folder.
 

@@ -106,7 +106,7 @@ def file_badge(category: str, size: int = 32, kind: str = "") -> QPixmap:
     path = QPainterPath()
     path.addRoundedRect(QRectF(0, 0, size, size), size * 0.28, size * 0.28)
     bg = QColor(color)
-    bg.setAlpha(46 if theme.current["name"] == "dark" else 34)
+    bg.setAlpha(46 if theme.is_dark() else 34)
     p.fillPath(path, bg)
     g = qta.icon(glyph, color=color.name()).pixmap(QSize(int(size * 0.62) * 2, int(size * 0.62) * 2))
     g.setDevicePixelRatio(2)

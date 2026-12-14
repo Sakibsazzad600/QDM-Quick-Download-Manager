@@ -17,7 +17,7 @@ def set_dark_titlebar(widget: QWidget):
         import ctypes
 
         hwnd = int(widget.winId())
-        val = ctypes.c_int(1 if theme.current["name"] == "dark" else 0)
+        val = ctypes.c_int(1 if theme.is_dark() else 0)
         for attr in (20, 19):  # DWMWA_USE_IMMERSIVE_DARK_MODE (new, old)
             if ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(val), ctypes.sizeof(val)) == 0:
                 break

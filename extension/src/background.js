@@ -54,6 +54,19 @@ async function fetchTimeout(url, opts = {}, ms = 2500) {
   }
 }
 
+// When FastDM updates itself it also replaces the extension files in its install folder.
+// If we were loaded from there, reloading picks up the new version (once per app version).
+async function maybeSelfUpdate(info) {
+  try {
+    const mine = api.runtime.getManifest().version;
+    if (!info || !info.version || info.version === mine) return;
+    const { reloadedFor } = await api.storage.local.get({ reloadedFor: "" });
+    if (reloadedFor === info.version) return;
+    await api.storage.local.set({ reloadedFor: info.version });
+    api.runtime.reload();
+  } catch (e) { /* ignore */ }
+}
+
 async function ping(force = false) {
   await init();
   if (!force && Date.now() - appInfoTime < 8000) return appInfo;
@@ -63,6 +76,7 @@ async function ping(force = false) {
   } catch (e) {
     appInfo = null;
   }
+  maybeSelfUpdate(appInfo);
   appInfoTime = Date.now();
   return appInfo;
 }

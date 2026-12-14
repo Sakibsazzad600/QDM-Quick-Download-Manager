@@ -715,7 +715,7 @@ class CompleteDialog(BaseDialog):
 
     def closeEvent(self, e):
         if self.dont.isChecked():
-            self.ctl.settings.set("show_complete_dialog", False)
+            self.ctl.settings.set("done_notice", "off")
             self.ctl.settings.save()
         super().closeEvent(e)
 

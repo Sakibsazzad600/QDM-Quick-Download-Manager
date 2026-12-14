@@ -109,8 +109,9 @@ DEFAULTS = {
     "browser_capture": True,
     "show_info_dialog": True,  # show "Download File Info" before starting
     "show_progress_dialog": True,
-    "show_complete_dialog": True,  # IDM-style box in the middle of the screen
-    "notify_complete": True,  # small notification in the bottom-right corner
+    "show_complete_dialog": True,  # (old setting, replaced by done_notice)
+    "done_notice": "box",  # when a download finishes: box (middle, like IDM) | corner (small notification) | off
+    "keep_awake": True,  # stop the PC sleeping while something is downloading
     "play_sound": True,
     "minimize_to_tray": True,
     "start_with_windows": True,

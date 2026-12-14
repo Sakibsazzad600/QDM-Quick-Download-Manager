@@ -56,6 +56,8 @@ class Controller:
         self.progress_dialogs: dict[str, ProgressDialog] = {}
         self._open_dialogs = 0
         self._complete_dialogs = []  # keep a reference, or Qt deletes the window right away
+        self._update_dialog_open = False
+        self._skipped_update = ""  # "Later" hides that version until FastDM restarts
         self._last_clip = QGuiApplication.clipboard().text()
         self._ignore_clip_until = 0.0
         self._ext_last_seen = 0.0
@@ -71,6 +73,10 @@ class Controller:
         if not start_hidden:
             self.window.show()
         QTimer.singleShot(4000, self._startup_checks)
+        # FastDM mostly lives in the tray, so look for a new version every few hours too
+        self.update_timer = QTimer()
+        self.update_timer.timeout.connect(self._periodic_update_check)
+        self.update_timer.start(4 * 3600 * 1000)
 
     # ------------------------------------------------------------- loop
     def _tick(self):
@@ -79,6 +85,7 @@ class Controller:
             if self.window.isVisible():
                 self.window.refresh()
             self._update_tray_tip()
+            self._update_awake()
         except Exception:
             log.exception("tick failed")
 
@@ -103,6 +110,9 @@ class Controller:
         self.tray_limit.toggled.connect(self._toggle_limit)
         menu.addAction(self.tray_limit)
         menu.addSeparator()
+        self.fill_notice_menu(menu.addMenu(icons.icon("mdi6.bell-outline"), "When a download finishes"))
+        menu.addAction(self.keep_awake_action(menu))
+        menu.addSeparator()
         menu.addAction(icons.icon("mdi6.power"), "Exit", lambda: self.quit(force=True))
         t.setContextMenu(menu)
         t.activated.connect(lambda r: self.show_window() if r in (QSystemTrayIcon.Trigger, QSystemTrayIcon.DoubleClick) else None)
@@ -111,6 +121,69 @@ class Controller:
         t.show()
         self.tray = t
         self._tray_menu = menu
+
+    NOTICES = (("box", "Show a box in the middle (like IDM)"),
+               ("corner", "Show a small notification (bottom-right)"),
+               ("off", "Show nothing"))
+
+    def fill_notice_menu(self, m):
+        """Radio menu for the finish notice; rebuilt every time it opens so it is always current."""
+        from PySide6.QtGui import QActionGroup
+
+        def refresh():
+            m.clear()
+            grp = QActionGroup(m)
+            cur = self.settings.get("done_notice") or "box"
+            for key, text in self.NOTICES:
+                a = m.addAction(text, lambda k=key: self.set_done_notice(k))
+                a.setCheckable(True)
+                a.setChecked(key == cur)
+                grp.addAction(a)
+
+        m.aboutToShow.connect(refresh)
+        refresh()
+        return m
+
+    def set_done_notice(self, key):
+        self.settings.set("done_notice", key)
+        self.settings.save()
+
+    def keep_awake_action(self, parent):
+        a = QAction(icons.icon("mdi6.coffee-outline"), "Keep PC awake while downloading", parent)
+        a.setCheckable(True)
+        a.setChecked(bool(self.settings.get("keep_awake")))
+        a.toggled.connect(self.set_keep_awake)
+        self._awake_actions = [x for x in getattr(self, "_awake_actions", []) if x is not None] + [a]
+        return a
+
+    def set_keep_awake(self, on):
+        self.settings.set("keep_awake", bool(on))
+        self.settings.save()
+        for a in getattr(self, "_awake_actions", []):
+            try:
+                if a.isChecked() != bool(on):
+                    a.blockSignals(True)
+                    a.setChecked(bool(on))
+                    a.blockSignals(False)
+            except RuntimeError:  # action belonged to a window that is gone
+                pass
+        self._update_awake()
+
+    def _update_awake(self):
+        """Ask Windows not to sleep only while something is downloading."""
+        want = bool(self.settings.get("keep_awake")) and self.manager.active_count() > 0
+        if want == getattr(self, "_awake_on", False):
+            return
+        self._awake_on = want
+        if sys.platform.startswith("win"):
+            try:
+                import ctypes
+
+                ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+                ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if want else 0))
+            except Exception:
+                log.exception("SetThreadExecutionState failed")
+        log.info("keep awake %s", "on" if want else "off")
 
     def _update_tray_tip(self):
         if not self.tray:
@@ -477,10 +550,12 @@ class Controller:
         if theme_changed:
             QTimer.singleShot(0, self._rebuild_ui)
 
-    def toggle_theme(self):
-        self.settings.set("theme", "light" if theme.current["name"] == "dark" else "dark")
+    def set_theme(self, key):
+        if key == self.settings.get("theme"):
+            return
+        self.settings.set("theme", key)
         self.settings.save()
-        self._rebuild_ui()
+        QTimer.singleShot(0, self._rebuild_ui)
 
     def _rebuild_ui(self):
         theme.set_theme(self.settings.get("theme"))
@@ -521,10 +596,12 @@ class Controller:
             open_file(item.filepath)
         elif choice == 3:
             self._after_action("shutdown")
-        elif choice == 0 and self.settings.get("show_complete_dialog") and not item.queue:
-            self.show_complete_box(item)
-        if self.settings.get("notify_complete", True):
-            self.notify("Download complete", item.filename or item.media_title or "")
+        elif choice == 0:
+            notice = self.settings.get("done_notice") or "box"
+            if notice == "box" and not item.queue:
+                self.show_complete_box(item)
+            elif notice in ("corner", "box"):  # queued downloads get the small one, not a pile of boxes
+                self.notify("Download complete", item.filename or item.media_title or "")
 
     def show_complete_box(self, item, modal=False):
         d = CompleteDialog(self, item)
@@ -594,6 +671,10 @@ class Controller:
                 s.save()
                 run_bg(media.update_ytdlp, lambda *_: None, s)
 
+    def _periodic_update_check(self):
+        if self.settings.get("check_app_updates") and not self._update_dialog_open:
+            self.check_updates(manual=False)
+
     def check_updates(self, manual=False):
         from . import updater
 
@@ -603,7 +684,18 @@ class Controller:
                     QMessageBox.warning(self.window, APP_NAME, f"Could not check for updates:\n{err}")
                 return
             if info:
-                UpdateDialog(self, info, self.window).exec()
+                if self._update_dialog_open:
+                    return
+                if not manual and info.get("version") == self._skipped_update:
+                    return
+                self._update_dialog_open = True
+                try:
+                    if not self.window.isVisible():
+                        self.notify("FastDM update available", f"Version {info.get('version')} is ready to install.")
+                    if not UpdateDialog(self, info, self.window).exec():
+                        self._skipped_update = info.get("version")
+                finally:
+                    self._update_dialog_open = False
             elif manual:
                 QMessageBox.information(self.window, APP_NAME, f"You have the latest version ({__version__}).")
 
@@ -650,6 +742,14 @@ class Controller:
                 return
         self.quitting = True
         self.timer.stop()
+        self._awake_on = False
+        try:
+            if sys.platform.startswith("win"):
+                import ctypes
+
+                ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)
+        except Exception:
+            pass
         try:
             self.window.save_state()
             self.settings.save()

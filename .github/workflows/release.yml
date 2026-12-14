@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -30,6 +34,8 @@ jobs:
       AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -50,6 +56,11 @@ jobs:
           fi
           echo "FASTDM_VERSION=$V" >> "$GITHUB_ENV"
           echo "Version $V"
+          # A push with a version that has no release yet publishes it automatically.
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]] && ! git rev-parse -q --verify "refs/tags/v$V" >/dev/null; then
+            echo "AUTO_RELEASE=1" >> "$GITHUB_ENV"
+            echo "New version: v$V will be released"
+          fi
 
       - name: Install build tools
         run: |
@@ -103,10 +114,12 @@ jobs:
           retention-days: 30
 
       - name: Publish GitHub release
-        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v') || env.AUTO_RELEASE == '1'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.release.tag_name || github.ref_name }}
+          tag_name: ${{ github.event.release.tag_name || (env.AUTO_RELEASE == '1' && format('v{0}', env.FASTDM_VERSION)) || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           name: FastDM ${{ env.FASTDM_VERSION }}
           body_path: RELEASE_NOTES.md
           files: |

@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QApplication
 
 DARK = {
     "name": "dark",
+    "dark": True,
     "bg": "#0d1117",
     "surface": "#131922",
     "surface2": "#1a212c",
@@ -29,6 +30,7 @@ DARK = {
 
 LIGHT = {
     "name": "light",
+    "dark": False,
     "bg": "#f4f6fa",
     "surface": "#ffffff",
     "surface2": "#f1f4f9",
@@ -49,6 +51,49 @@ LIGHT = {
     "track": "#e5eaf2",
     "shadow": "rgba(15,23,42,0.12)",
 }
+
+def _t(name, dark, bg, surface, surface2, surface3, hover, selected, border, text, muted, faint,
+       accent, accent2, accent_hover, track, success=None, warning=None, danger=None):
+    return {
+        "name": name, "dark": dark, "bg": bg, "surface": surface, "surface2": surface2, "surface3": surface3,
+        "hover": hover, "selected": selected, "border": border, "text": text, "muted": muted, "faint": faint,
+        "accent": accent, "accent2": accent2, "accent_hover": accent_hover, "accent_text": "#ffffff",
+        "success": success or ("#22c55e" if dark else "#16a34a"),
+        "warning": warning or ("#f59e0b" if dark else "#d97706"),
+        "danger": danger or ("#ef4444" if dark else "#dc2626"),
+        "track": track, "shadow": "rgba(0,0,0,0.45)" if dark else "rgba(15,23,42,0.12)",
+    }
+
+
+MIDNIGHT = _t("midnight", True, "#0e0b1f", "#15112b", "#1c1736", "#251f44", "#1f1a3b", "#33276b", "#2a2350",
+              "#ece8ff", "#9d95c4", "#655e8c", "#8b5cf6", "#c084fc", "#a078f8", "#241e42")
+AMOLED = _t("amoled", True, "#000000", "#0a0a0a", "#121212", "#1b1b1b", "#161616", "#0b2a3a", "#222222",
+            "#f2f2f2", "#9a9a9a", "#5e5e5e", "#06b6d4", "#3b82f6", "#22c7e0", "#1a1a1a")
+NORD = _t("nord", True, "#2e3440", "#3b4252", "#434c5e", "#4c566a", "#46505f", "#4d6a8a", "#4c566a",
+          "#eceff4", "#b4bccb", "#7f8a9e", "#5e81ac", "#88c0d0", "#6f92bd", "#434c5e",
+          success="#a3be8c", warning="#ebcb8b", danger="#bf616a")
+EMERALD = _t("emerald", True, "#07130f", "#0c1c16", "#11251d", "#183026", "#142a21", "#13493a", "#1d3a2e",
+             "#e4f4ec", "#8fb3a2", "#5a7d6d", "#10b981", "#34d399", "#2fc996", "#16302a")
+ROSE = _t("rose", False, "#faf6f3", "#ffffff", "#f6efea", "#efe5df", "#f7ece8", "#fadbe0", "#eadfd8",
+          "#2b2024", "#7a6a70", "#ab9da2", "#e11d48", "#f97316", "#ea3e63", "#efe3dc")
+SKY = _t("sky", False, "#eef6fb", "#ffffff", "#eaf3f9", "#dceaf3", "#e6f1f8", "#cfe6f7", "#d7e6f0",
+         "#10222f", "#58707f", "#93a8b5", "#0284c7", "#06b6d4", "#1a93d1", "#dbe9f2")
+
+THEMES = {
+    "dark": ("Dark", DARK),
+    "light": ("Light", LIGHT),
+    "midnight": ("Midnight Purple", MIDNIGHT),
+    "amoled": ("Pure Black (AMOLED)", AMOLED),
+    "nord": ("Nord Frost", NORD),
+    "emerald": ("Emerald Night", EMERALD),
+    "rose": ("Rose Light", ROSE),
+    "sky": ("Sky Light", SKY),
+}
+
+
+def is_dark() -> bool:
+    return bool(current.get("dark", True))
+
 
 CATEGORY_COLORS = {
     "Compressed": "#f59e0b",
@@ -83,7 +128,7 @@ def qc(key: str) -> QColor:
 
 def set_theme(name: str):
     current.clear()
-    current.update(LIGHT if name == "light" else DARK)
+    current.update(THEMES.get(name, THEMES["dark"])[1])
 
 
 def base_font() -> QFont:
