@@ -42,7 +42,7 @@ IDLE_EXIT_SECONDS = int(os.environ.get("QDM_IDLE_EXIT", "60"))
 
 
 class Controller:
-    def __init__(self, app: QApplication, start_hidden=False, from_agent=False):
+    def __init__(self, app: QApplication, start_hidden=False, from_agent=False, use_agent=True):
         self.app = app
         self.quitting = False
         self.settings = Settings()
@@ -66,8 +66,8 @@ class Controller:
         self._ignore_clip_until = 0.0
         self._ext_last_seen = 0.0
         # Agent mode: QDMAgent.exe keeps the tray and the extension port; QDM runs only while needed.
-        self.agent_mode = from_agent or agentlink.is_alive() or (
-            agentlink.agent_exe() is not None and agentlink.start())
+        self.agent_mode = use_agent and (from_agent or agentlink.is_alive() or (
+            agentlink.agent_exe() is not None and agentlink.start()))
         self._idle_since = None
         self.window = MainWindow(self)
         if self.agent_mode:

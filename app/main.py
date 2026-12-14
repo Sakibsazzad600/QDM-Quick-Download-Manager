@@ -121,7 +121,7 @@ def selftest():
     s["check_app_updates"] = False
     s["server_port"] = 9699
     s.save()
-    ctl = Controller(app)
+    ctl = Controller(app, use_agent=False)  # the self-test must not leave a background agent running
     ctl.show_window()
     result = {"ok": False}
 
