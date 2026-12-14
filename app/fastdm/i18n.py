@@ -51,7 +51,16 @@ def available() -> list[tuple[str, str]]:
                 langs[d.get("code") or p.stem] = d.get("name") or p.stem
             except Exception:
                 log.warning("bad language file %s", p)
-    return list(langs.items())
+    items = list(langs.items())
+    # English first, then Bangla, then the rest by name
+    return sorted(items, key=lambda kv: (kv[0] != "en", kv[0] != "bn", kv[1].lower()))
+
+
+RTL = {"ar", "ur", "fa", "he"}
+
+
+def is_rtl() -> bool:
+    return _code in RTL
 
 
 def _load_file(code: str) -> dict:
@@ -204,9 +213,16 @@ def translate_menu(menu):
 _filter = None
 
 
+def apply_direction(app):
+    from PySide6.QtCore import Qt
+
+    app.setLayoutDirection(Qt.RightToLeft if is_rtl() else Qt.LeftToRight)
+
+
 def install(app):
     """Translate every window and menu automatically when it appears."""
     global _filter
+    apply_direction(app)
     from PySide6.QtCore import QEvent, QObject
     from PySide6.QtWidgets import QMenu, QWidget
 

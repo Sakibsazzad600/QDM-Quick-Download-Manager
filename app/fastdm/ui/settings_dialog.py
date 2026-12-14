@@ -115,10 +115,7 @@ class SettingsDialog(BaseDialog):
         for code, name in i18n.available():
             self.lang.addItem(name, code)
         self.lang.setCurrentIndex(max(0, self.lang.findData(s.get("language") or "en")))
-        lrow = QHBoxLayout()
-        lrow.addWidget(self.lang, 1)
-        lrow.addWidget(button("Add a language…", "mdi6.translate", slot=self._add_language))
-        f.addRow(label("Language", "Muted"), lrow)
+        f.addRow(label("Language", "Muted"), self.lang)
         f.addRow(label("Theme", "Muted"), self.theme)
         f.addRow(label("If file exists", "Muted"), self.dup)
         lay.addStretch()
@@ -392,14 +389,6 @@ class SettingsDialog(BaseDialog):
         it.folder = self.ctl.settings.folder_for_category("Compressed")
         self.ctl.show_complete_box(it, modal=True)
 
-    def _add_language(self):
-        from .widgets import open_folder
-
-        path = i18n.write_template()
-        QMessageBox.information(self, "Add a language…",
-                                "To add a language, fill in the template file and save it as a new file in this folder.")
-        open_folder(str(path))
-
     def _pick_scanner(self):
         p, _ = QFileDialog.getOpenFileName(self, "Choose virus scanner", "", "Programs (*.exe);;All files (*)")
         if p:
@@ -470,6 +459,7 @@ class SettingsDialog(BaseDialog):
         if lang_changed:
             s.set("language", new_lang)
             i18n.set_language(new_lang)
+            i18n.apply_direction(self.ctl.app)
             self.ctl._make_tray_menu_again()
         self.ctl.settings_changed(theme_changed=old_theme != s.get("theme") or lang_changed,
                                   port_changed=old_port != s.get("server_port"))

@@ -212,6 +212,7 @@ class Controller:
         self.settings.set("language", code)
         self.settings.save()
         i18n.set_language(code)
+        i18n.apply_direction(self.app)
         self._make_tray_menu_again()
         QTimer.singleShot(0, self._rebuild_ui)
 

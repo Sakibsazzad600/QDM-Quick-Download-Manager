@@ -133,7 +133,7 @@ def set_theme(name: str):
 
 def base_font() -> QFont:
     f = QFont()
-    f.setFamilies(["Segoe UI Variable Text", "Segoe UI", "Nirmala UI", "Inter", "Noto Sans", "Noto Sans Bengali", "DejaVu Sans"])
+    f.setFamilies(["Segoe UI Variable Text", "Segoe UI", "Nirmala UI", "Inter", "Noto Sans", "Noto Sans Bengali", "Microsoft YaHei UI", "Noto Sans CJK SC", "DejaVu Sans"])
     f.setPointSizeF(9.5)
     f.setHintingPreference(QFont.PreferNoHinting)
     return f

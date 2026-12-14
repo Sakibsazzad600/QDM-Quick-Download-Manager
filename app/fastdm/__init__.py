@@ -1,6 +1,6 @@
 """QDM - a fast, friendly download manager."""
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 APP_NAME = "QDM"
 APP_FULL_NAME = "Quick Download Manager"
 LEGACY_NAME = "FastDM"  # old name: data folder, autostart entry and update files are migrated
