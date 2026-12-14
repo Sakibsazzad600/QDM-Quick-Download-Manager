@@ -1,7 +1,7 @@
 ## QDM – Quick Download Manager
 
 ### What's new in 1.1.0
-- New name: **QDM – Quick Download Manager** (was QDM). Your downloads, settings and video tools are kept.
+- New name: **QDM – Quick Download Manager** (was FastDM). Your downloads, settings and video tools are kept.
 - The logo is the same, now purple.
 - Language option (Settings → General → Language): English and বাংলা. **Add a language…** makes a template file so any other language can be added.
 
