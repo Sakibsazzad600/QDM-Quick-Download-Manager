@@ -35,8 +35,6 @@ def check(timeout=15):
         return None
     asset = next(
         (a for a in data.get("assets", []) if re.match(r"QDM-Setup.*\.exe$", a.get("name", ""), re.I)), None
-    ) or next(
-        (a for a in data.get("assets", []) if re.match(r"(QDM|FastDM)-Setup.*\.exe$", a.get("name", ""), re.I)), None
     )
     return {
         "version": tag.lstrip("v"),

@@ -95,8 +95,6 @@ jobs:
         run: |
           Compress-Archive -Path dist\QDM\* -DestinationPath "dist\QDM-Portable-${{ env.FASTDM_VERSION }}.zip"
           Copy-Item extension\dist\*.zip dist\
-          # older versions (still named FastDM) only look for FastDM-Setup-*.exe when updating
-          Copy-Item "dist\QDM-Setup-${{ env.FASTDM_VERSION }}.exe" "dist\FastDM-Setup-${{ env.FASTDM_VERSION }}.exe"
 
       - name: Sign Firefox extension (only if AMO keys are set)
         if: ${{ env.AMO_JWT_ISSUER != '' }}
@@ -126,6 +124,5 @@ jobs:
           body_path: RELEASE_NOTES.md
           files: |
             dist/QDM-Setup-*.exe
-            dist/FastDM-Setup-*.exe
             dist/QDM-Portable-*.zip
             dist/QDM-extension-*

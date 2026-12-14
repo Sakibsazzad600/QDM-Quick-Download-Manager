@@ -79,7 +79,7 @@ Next ideas:
 - User-visible name is QDM / Quick Download Manager. Python package, repo name and env var `FASTDM_DATA_DIR` stay as they were.
 - `%APPDATA%\FastDM` is moved to `%APPDATA%\QDM` on first start. The installer keeps the same AppId (upgrades in place),
   deletes `FastDM.exe`, the old Start-menu folder, desktop shortcut and the `FastDM` autostart value.
-- Releases also carry `FastDM-Setup-<v>.exe` (a copy of the QDM installer) because versions ≤1.0.4 look for that name.
+- 1.1.0–1.1.2 also carried `FastDM-Setup-<v>.exe` for old clients; dropped in 1.1.3 (owner reinstalled fresh).
 
 ## Languages
 - `app/fastdm/i18n.py`; built-in files in `app/fastdm/lang/*.json`, user files in `<data>/languages/*.json`.

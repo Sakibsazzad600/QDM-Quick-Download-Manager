@@ -1,5 +1,8 @@
 ## QDM – Quick Download Manager
 
+### What's new in 1.1.3
+- Release files are only named QDM now.
+
 ### What's new in 1.1.2
 - The GitHub project moved to github.com/Sakibsazzad600/QDM-Quick-Download-Manager; updates now come from there.
 
