@@ -4,7 +4,7 @@
 const api = globalThis.browser ?? globalThis.chrome;
 const IS_FIREFOX = typeof globalThis.browser !== "undefined" && navigator.userAgent.includes("Firefox");
 
-const DEFAULTS = { enabled: true, port: 9614, videoButton: true };
+const DEFAULTS = { enabled: true, port: 9614, videoButton: true, videoButtonSize: "small" };
 let settings = { ...DEFAULTS };
 let appInfo = null;
 let appInfoTime = 0;

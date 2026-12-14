@@ -72,12 +72,14 @@ async function load() {
   const s = (st && st.settings) || {};
   $("enabled").checked = s.enabled !== false;
   $("videoButton").checked = s.videoButton !== false;
+  $("videoButtonSize").value = s.videoButtonSize || "small";
   $("port").value = s.port || 9614;
   renderMedia((st && st.media) || []);
 }
 
 $("enabled").addEventListener("change", (e) => api.storage.local.set({ enabled: e.target.checked }));
 $("videoButton").addEventListener("change", (e) => api.storage.local.set({ videoButton: e.target.checked }));
+$("videoButtonSize").addEventListener("change", (e) => api.storage.local.set({ videoButtonSize: e.target.value }));
 $("port").addEventListener("change", (e) => {
   const v = parseInt(e.target.value, 10);
   if (v >= 1024 && v <= 65535) api.storage.local.set({ port: v }).then(load);

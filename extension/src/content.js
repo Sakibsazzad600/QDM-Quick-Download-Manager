@@ -5,13 +5,28 @@
   window.__fastdmLoaded = true;
   const api = globalThis.browser ?? globalThis.chrome;
   let enabled = true;
+  let size = "small"; // icon | small | normal
+
+  function applySize() {
+    if (btn) btn.className = (btn.classList.contains("busy") ? "busy " : "") + "sz-" + size;
+    if (current && host && host.style.display !== "none") place(current);
+  }
 
   try {
-    api.storage.local.get({ videoButton: true }).then((s) => { enabled = s.videoButton !== false; });
+    api.storage.local.get({ videoButton: true, videoButtonSize: "small" }).then((s) => {
+      enabled = s.videoButton !== false;
+      size = s.videoButtonSize || "small";
+      applySize();
+    });
     api.storage.onChanged.addListener((c, area) => {
-      if (area === "local" && c.videoButton) {
+      if (area !== "local") return;
+      if (c.videoButton) {
         enabled = c.videoButton.newValue !== false;
         if (!enabled) hide();
+      }
+      if (c.videoButtonSize) {
+        size = c.videoButtonSize.newValue || "small";
+        applySize();
       }
     });
   } catch (e) { /* ignore */ }
@@ -79,15 +94,22 @@
         .x { all: initial; margin-left: 6px; width: 18px; height: 18px; border-radius: 9px; display: inline-flex;
              align-items: center; justify-content: center; color: rgba(255,255,255,.8); font: 700 13px/1 sans-serif; cursor: pointer; }
         .x:hover { background: rgba(0,0,0,.2); color: #fff; }
+        button.sz-small { height: 26px; padding: 0 9px 0 7px; border-radius: 13px; gap: 5px; font-size: 11.5px; }
+        button.sz-small svg { width: 14px; height: 14px; }
+        button.sz-small .x { margin-left: 3px; width: 14px; height: 14px; font-size: 11px; }
+        button.sz-icon { height: 26px; width: 26px; padding: 0; border-radius: 13px; justify-content: center; gap: 0; }
+        button.sz-icon svg { width: 15px; height: 15px; }
+        button.sz-icon .t, button.sz-icon .x { display: none; }
       </style>
-      <button title="Download this video with FastDM">
+      <button class="sz-small" title="Download this video with FastDM">
         <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 4v10"/><path d="M7.5 10.5 12 15l4.5-4.5"/><path d="M5 16.5v1.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1.5"/>
         </svg>
-        <span class="t">Download this video</span>
+        <span class="t">Download</span>
         <span class="x" title="Hide">×</span>
       </button>`;
     btn = root.querySelector("button");
+    btn.className = "sz-" + size;
     const label = root.querySelector(".t");
     root.querySelector(".x").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -109,7 +131,7 @@
         res = await api.runtime.sendMessage({ type: "video", src, pageUrl: location.href, title: document.title });
       } catch (err) { /* ignore */ }
       label.textContent = res && res.ok ? "Sent to FastDM ✓" : (res && res.reason === "not-running" ? "Start FastDM first" : "Could not send");
-      setTimeout(() => { label.textContent = "Download this video"; btn.classList.remove("busy"); }, 2200);
+      setTimeout(() => { label.textContent = "Download"; btn.classList.remove("busy"); }, 2200);
     });
     (document.documentElement || document.body).appendChild(host);
   }
