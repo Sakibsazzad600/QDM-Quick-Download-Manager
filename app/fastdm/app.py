@@ -783,7 +783,8 @@ class Controller:
         def done(info, err):
             if err:
                 if manual:
-                    QMessageBox.warning(self.window, APP_NAME, f"Could not check for updates:\n{err}")
+                    QMessageBox.warning(self.window, APP_NAME, i18n.tr("Could not reach GitHub to check for updates. Please try again later.")
+                                        + f"\n\n({err})")
                 return
             if info:
                 if self._update_dialog_open:

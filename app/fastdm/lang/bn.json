@@ -401,6 +401,7 @@
   "Browser extension: waiting": "Browser extension: অপেক্ষায়",
   "● Browser extension connected": "● Browser extension যুক্ত",
   "Browser link off (port {} busy)": "Browser সংযোগ বন্ধ (port {} ব্যস্ত)",
-  "Open QDM": "QDM খোলো"
+  "Open QDM": "QDM খোলো",
+  "Could not reach GitHub to check for updates. Please try again later.": "Update খুঁজতে GitHub-এ পৌঁছানো গেল না। একটু পরে আবার চেষ্টা করো।"
  }
 }

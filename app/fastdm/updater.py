@@ -23,8 +23,42 @@ def _ver(v: str):
     return tuple(int(n) for n in nums[:4]) or (0,)
 
 
+WEB_LATEST = f"https://github.com/{GITHUB_REPO}/releases/latest"
+
+
+def _check_web(timeout=15):
+    """Without the API: github.com/<repo>/releases/latest redirects to .../tag/v1.2.3.
+
+    The API allows only 60 checks an hour per internet address, and many people share one
+    address (mobile data, most ISPs here), so it often answers "rate limit exceeded"."""
+    r = requests.head(WEB_LATEST, timeout=timeout, allow_redirects=False, headers={"User-Agent": DEFAULT_UA})
+    loc = r.headers.get("Location") or ""
+    m = re.search(r"/releases/tag/(v?[\d.]+)", loc)
+    if not m:
+        raise RuntimeError("GitHub did not say which version is the latest")
+    tag = m.group(1)
+    if _ver(tag) <= _ver(__version__):
+        return None
+    v = tag.lstrip("v")
+    return {
+        "version": v,
+        "notes": "",
+        "url": f"https://github.com/{GITHUB_REPO}/releases/download/{tag}/QDM-Setup-{v}.exe",
+        "size": 0,
+        "page": f"https://github.com/{GITHUB_REPO}/releases/tag/{tag}",
+    }
+
+
 def check(timeout=15):
     """Returns dict(version, notes, url, size, page) if a newer release exists, else None."""
+    try:
+        return _check_api(timeout)
+    except Exception as e:
+        log.info("update check through the API failed (%s); trying the web page", e)
+        return _check_web(timeout)
+
+
+def _check_api(timeout=15):
     r = requests.get(API, timeout=timeout, headers={"User-Agent": DEFAULT_UA, "Accept": "application/vnd.github+json"})
     if r.status_code == 404:
         return None

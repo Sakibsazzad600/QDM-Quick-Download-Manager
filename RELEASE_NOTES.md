@@ -1,5 +1,8 @@
 ## QDM – Quick Download Manager
 
+### What's new in 1.2.1
+- Fixed: "rate limit exceeded" when checking for updates. GitHub allows few checks per internet address, and many people share one; QDM now falls back to the release page.
+
 ### What's new in 1.2.0
 - **Much lighter in the background.** A tiny helper, *QDM Agent*, now keeps the tray icon, catches downloads from the browser and the clipboard, and wakes QDM for scheduled queues. QDM itself only runs while there is work and closes itself one minute after the window is closed and nothing is downloading.
 - File and video windows open straight away: the size from the browser is shown at once, and the usual video qualities are listed immediately (real sizes fill in when ready).
