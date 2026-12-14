@@ -374,6 +374,7 @@
   "Search downloads": "البحث في التنزيلات",
   "Browser extension: waiting": "إضافة المتصفح: في الانتظار",
   "● Browser extension connected": "● إضافة المتصفح متصلة",
-  "Browser link off (port {} busy)": "الربط مع المتصفح متوقف (المنفذ {} مشغول)"
+  "Browser link off (port {} busy)": "الربط مع المتصفح متوقف (المنفذ {} مشغول)",
+  "Open QDM": "فتح QDM"
  }
 }

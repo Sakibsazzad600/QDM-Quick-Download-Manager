@@ -374,6 +374,7 @@
   "Search downloads": "Buscar descargas",
   "Browser extension: waiting": "Extensión del navegador: esperando",
   "● Browser extension connected": "● Extensión del navegador conectada",
-  "Browser link off (port {} busy)": "Conexión con el navegador desactivada (puerto {} ocupado)"
+  "Browser link off (port {} busy)": "Conexión con el navegador desactivada (puerto {} ocupado)",
+  "Open QDM": "Abrir QDM"
  }
 }

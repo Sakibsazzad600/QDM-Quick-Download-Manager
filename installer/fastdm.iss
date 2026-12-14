@@ -56,22 +56,23 @@ Type: filesandordirs; Name: "{autoprograms}\FastDM"
 Type: files; Name: "{autodesktop}\FastDM.lnk"
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; AppUserModelID: "QDM.DownloadManager.1"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\QDMAgent.exe"; Parameters: "--open"; IconFilename: "{app}\{#MyAppExe}"; AppUserModelID: "QDM.DownloadManager.1"
 Name: "{group}\Browser extension folder"; Filename: "{app}\extension"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: desktopicon; AppUserModelID: "QDM.DownloadManager.1"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\QDMAgent.exe"; Parameters: "--open"; IconFilename: "{app}\{#MyAppExe}"; Tasks: desktopicon; AppUserModelID: "QDM.DownloadManager.1"
 
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
-; after an automatic (silent) update, start the app again in the tray
-Filename: "{app}\{#MyAppExe}"; Parameters: "--minimized"; Flags: nowait runasoriginaluser; Check: WizardSilent
+Filename: "{app}\QDMAgent.exe"; Parameters: "--open"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+; after an automatic (silent) update, start the small background agent again
+Filename: "{app}\QDMAgent.exe"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [UninstallRun]
+Filename: "{sys}\taskkill.exe"; Parameters: "/IM QDMAgent.exe /F"; Flags: runhidden; RunOnceId: "KillQDMAgent"
 Filename: "{sys}\taskkill.exe"; Parameters: "/IM {#MyAppExe} /F"; Flags: runhidden; RunOnceId: "KillQDM"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\extension"
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "QDM"; Flags: dontcreatekey uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "QDM"; ValueType: string; ValueData: """{app}\QDMAgent.exe"""; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "FastDM"; ValueType: none; Flags: deletevalue dontcreatekey

@@ -400,6 +400,7 @@
   "Search downloads": "ডাউনলোড খুঁজুন",
   "Browser extension: waiting": "Browser extension: অপেক্ষায়",
   "● Browser extension connected": "● Browser extension যুক্ত",
-  "Browser link off (port {} busy)": "Browser সংযোগ বন্ধ (port {} ব্যস্ত)"
+  "Browser link off (port {} busy)": "Browser সংযোগ বন্ধ (port {} ব্যস্ত)",
+  "Open QDM": "QDM খোলো"
  }
 }

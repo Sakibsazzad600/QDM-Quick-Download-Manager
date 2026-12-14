@@ -75,12 +75,25 @@ jobs:
           python tools/version_info.py ${{ env.FASTDM_VERSION }}
           pyinstaller --noconfirm fastdm.spec
 
+      - name: Build QDMAgent.exe (C, tiny background helper)
+        shell: bash
+        run: |
+          pip install ziglang
+          python -m ziglang cc -target x86_64-windows-gnu -O2 -s -Wall "-DQDM_VERSION=\"${FASTDM_VERSION}\"" \
+            agent/qdm_agent.c agent/qdm_agent.rc -lws2_32 -lshell32 -luser32 -ladvapi32 \
+            -Wl,--subsystem,windows -o dist/QDM/QDMAgent.exe
+          ls -la dist/QDM/QDMAgent.exe
+
       - name: Self-test the built app
         shell: pwsh
         run: |
           $p = Start-Process -FilePath "dist\QDM\QDM.exe" -ArgumentList "--selftest" -Wait -PassThru
           Write-Host "exit code: $($p.ExitCode)"
           if ($p.ExitCode -ne 0) { exit 1 }
+
+      - name: Agent smoke test (download through the agent, memory, idle exit)
+        shell: pwsh
+        run: ./tests/agent_smoke.ps1
 
       - name: Build installer
         shell: pwsh

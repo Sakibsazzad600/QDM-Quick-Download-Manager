@@ -374,6 +374,7 @@
   "Search downloads": "搜索下载",
   "Browser extension: waiting": "浏览器扩展：等待中",
   "● Browser extension connected": "● 浏览器扩展已连接",
-  "Browser link off (port {} busy)": "浏览器连接已关闭（端口 {} 被占用）"
+  "Browser link off (port {} busy)": "浏览器连接已关闭（端口 {} 被占用）",
+  "Open QDM": "打开 QDM"
  }
 }

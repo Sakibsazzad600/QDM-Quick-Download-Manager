@@ -374,6 +374,7 @@
   "Search downloads": "डाउनलोड खोजें",
   "Browser extension: waiting": "ब्राउज़र एक्सटेंशन: प्रतीक्षा में",
   "● Browser extension connected": "● ब्राउज़र एक्सटेंशन जुड़ा है",
-  "Browser link off (port {} busy)": "ब्राउज़र जुड़ाव बंद (पोर्ट {} व्यस्त)"
+  "Browser link off (port {} busy)": "ब्राउज़र जुड़ाव बंद (पोर्ट {} व्यस्त)",
+  "Open QDM": "QDM खोलें"
  }
 }

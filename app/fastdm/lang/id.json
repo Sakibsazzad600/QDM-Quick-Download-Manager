@@ -374,6 +374,7 @@
   "Search downloads": "Cari unduhan",
   "Browser extension: waiting": "Ekstensi browser: menunggu",
   "● Browser extension connected": "● Ekstensi browser terhubung",
-  "Browser link off (port {} busy)": "Tautan browser mati (port {} sedang dipakai)"
+  "Browser link off (port {} busy)": "Tautan browser mati (port {} sedang dipakai)",
+  "Open QDM": "Buka QDM"
  }
 }

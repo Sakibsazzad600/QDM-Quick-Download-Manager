@@ -85,3 +85,14 @@ Next ideas:
 - `app/fastdm/i18n.py`; built-in files in `app/fastdm/lang/*.json`, user files in `<data>/languages/*.json`.
   English is the source text; `{}` in a key is a placeholder. Windows/menus are translated when shown, and
   `setText`/`setToolTip`/… calls go through `tr()`. The browser extension is English only.
+
+## QDM Agent (v1.2.0)
+- `agent/qdm_agent.c` – Win32 C, built in CI with `zig cc` (pip package `ziglang`). ~100 KB, a few MB of RAM.
+- Owns the extension port (9614), tray icon, clipboard watch and schedule wake-up. QDM runs on port 9615
+  ("agent mode", `fastdm/agentlink.py`), has no tray icon of its own, sends notifications to the agent and quits
+  `IDLE_EXIT_SECONDS` (60) after it has nothing to do.
+- Files in the data folder: `agent.txt` (agent → QDM: pid, port, token), `agent-state.txt` + `ping.json` (QDM → agent).
+- Agent routes: `/ping` (proxied to QDM when it runs, else ping.json), `/download`, `/batch` (start QDM, then proxy),
+  `/agent/status|notify|exit|reload` (token, no Origin). QDM route `/control` (token): show, addurl, quit.
+- Tests: `tests/e2e_agent.py` (Python stand-in `tests/fake_agent.py` on Linux), `tests/agent_smoke.ps1` (real agent in CI),
+  `tests/e2e_ext_update.py` (extension reloads itself after an update).

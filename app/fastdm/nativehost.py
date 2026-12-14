@@ -100,7 +100,14 @@ def _reply(obj):
 def run_host() -> int:
     """Start the real app (detached, in the tray) and answer the browser."""
     exe = sys.executable
-    args = [exe, "--minimized", "--from-browser"] if getattr(sys, "frozen", False) else [exe, os.path.abspath(sys.argv[0]), "--minimized", "--from-browser"]
+    frozen = getattr(sys, "frozen", False)
+    agent = os.path.join(os.path.dirname(exe), "QDMAgent.exe") if frozen else ""
+    if agent and os.path.exists(agent):
+        args = [agent]  # the agent answers the extension and starts QDM itself when a download arrives
+    elif frozen:
+        args = [exe, "--minimized", "--from-browser"]
+    else:
+        args = [exe, os.path.abspath(sys.argv[0]), "--minimized", "--from-browser"]
     started = False
     if IS_WINDOWS:
         DETACHED = 0x00000008

@@ -75,6 +75,15 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": "bad json"})
             return
         route = self.path.split("?")[0].rstrip("/")
+        if route == "/control":
+            # commands from QDMAgent (tray menu): never from a browser, and only with the agent's token
+            tok = getattr(self.server.app, "agent_token", lambda: "")()
+            if self.headers.get("Origin") or not tok or self.headers.get("X-QDM-Token") != tok:
+                self._send(403, {"error": "forbidden"})
+                return
+            self.server.app.on_control(data)
+            self._send(200, {"ok": True})
+            return
         handler = {
             "/download": self.server.app.on_download,
             "/batch": self.server.app.on_batch,

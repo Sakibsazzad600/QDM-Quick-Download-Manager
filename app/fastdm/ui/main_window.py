@@ -231,7 +231,7 @@ class MainWindow(QMainWindow):
         menu.addAction(icons.icon("mdi6.update"), "Check for updates", lambda: c.check_updates(manual=True))
         menu.addAction(icons.icon("mdi6.information-outline"), f"About {APP_NAME}", lambda: c.show_settings(9))
         menu.addSeparator()
-        menu.addAction(icons.icon("mdi6.power"), "Exit", lambda: c.quit(force=True))
+        menu.addAction(icons.icon("mdi6.power"), "Exit", lambda: c.quit(force=True, exit_agent=True))
         more.setMenu(menu)
         lay.addWidget(more)
         return h
@@ -553,6 +553,10 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, e):
         self.save_state()
+        if getattr(self.ctl, "agent_mode", False) and not self.ctl.quitting:
+            e.ignore()
+            self.hide()  # QDM closes itself a minute later if nothing is downloading
+            return
         if self.ctl.settings.get("minimize_to_tray") and self.ctl.tray_available() and not self.ctl.quitting:
             e.ignore()
             self.hide()

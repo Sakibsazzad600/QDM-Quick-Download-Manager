@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtWidgets import QApplication, QFileDialog, QMenu, QMessageBox, QSystemTrayIcon
 
-from . import APP_NAME, LEGACY_NAME, __version__, i18n, media
+from . import APP_NAME, LEGACY_NAME, __version__, agentlink, i18n, media
 from . import models as M
 from .config import IS_WINDOWS, Settings, category_for, file_ext, resource_path
 from .manager import DownloadManager
@@ -38,9 +38,11 @@ from .ui.main_window import MainWindow
 
 log = logging.getLogger("fastdm.app")
 
+IDLE_EXIT_SECONDS = int(os.environ.get("QDM_IDLE_EXIT", "60"))
+
 
 class Controller:
-    def __init__(self, app: QApplication, start_hidden=False):
+    def __init__(self, app: QApplication, start_hidden=False, from_agent=False):
         self.app = app
         self.quitting = False
         self.settings = Settings()
@@ -63,10 +65,18 @@ class Controller:
         self._last_clip = QGuiApplication.clipboard().text()
         self._ignore_clip_until = 0.0
         self._ext_last_seen = 0.0
+        # Agent mode: QDMAgent.exe keeps the tray and the extension port; QDM runs only while needed.
+        self.agent_mode = from_agent or agentlink.is_alive() or (
+            agentlink.agent_exe() is not None and agentlink.start())
+        self._idle_since = None
         self.window = MainWindow(self)
-        self._make_tray()
-        self.server = ApiServer(self, int(self.settings.get("server_port")))
+        if self.agent_mode:
+            self.tray = None
+        else:
+            self._make_tray()
+        self.server = ApiServer(self, self._api_port())
         self.server.start()
+        self._write_agent_state()
         QGuiApplication.clipboard().dataChanged.connect(self._clipboard_changed)
         self.timer = QTimer()
         self.timer.timeout.connect(self._tick)
@@ -80,6 +90,64 @@ class Controller:
         self.update_timer.timeout.connect(self._periodic_update_check)
         self.update_timer.start(4 * 3600 * 1000)
 
+    # ------------------------------------------------------------- agent
+    def _api_port(self):
+        port = int(self.settings.get("server_port"))
+        return port + 1 if self.agent_mode else port
+
+    def agent_token(self):
+        return agentlink.token() if self.agent_mode else ""
+
+    def on_control(self, data):
+        self.invoke(self.handle_message, (data or {}).get("cmd") or "")
+
+    def _agent_labels(self):
+        tr = i18n.tr
+        return {"menu_open": tr("Open QDM"), "menu_add": tr("Add URL…"), "menu_exit": tr("Exit")}
+
+    def _write_agent_state(self):
+        if not self.agent_mode:
+            return
+        s = self.settings
+        info = self.ping_info(touch=False)
+        agentlink.write_state(
+            int(s.get("server_port")), bool(s.get("clipboard_monitor")), s.get("capture_exts") or [],
+            self.manager.next_schedule_start(), self._agent_labels(), info)
+
+    def _busy(self) -> bool:
+        if self.window.isVisible() or self._open_dialogs or self._complete_dialogs or self._update_dialog_open:
+            return True
+        if self.app.activeModalWidget() is not None or self.manager.active_count():
+            return True
+        if any(q.get("running") for q in self.manager.queues):
+            return True
+        return any(d.isVisible() for d in self.progress_dialogs.values())
+
+    @staticmethod
+    def _trim_memory():
+        if sys.platform.startswith("win"):
+            try:
+                import ctypes
+
+                k32 = ctypes.windll.kernel32
+                k32.SetProcessWorkingSetSize(k32.GetCurrentProcess(), ctypes.c_size_t(-1), ctypes.c_size_t(-1))
+            except Exception:
+                pass
+
+    def _check_idle_exit(self):
+        """In agent mode QDM closes itself a minute after there is nothing left to do."""
+        if not self.agent_mode or self.quitting:
+            return
+        if self._busy():
+            self._idle_since = None
+            return
+        now = time.time()
+        if self._idle_since is None:
+            self._idle_since = now
+        elif now - self._idle_since >= IDLE_EXIT_SECONDS:
+            log.info("idle for %ss in agent mode: closing", IDLE_EXIT_SECONDS)
+            self.quit(force=True)
+
     # ------------------------------------------------------------- loop
     def _tick(self):
         try:
@@ -88,6 +156,12 @@ class Controller:
                 self.window.refresh()
             self._update_tray_tip()
             self._update_awake()
+            self._tick_n = getattr(self, "_tick_n", 0) + 1
+            if self._tick_n % 4 == 0:  # every 2 s
+                self._write_agent_state()
+                self._check_idle_exit()
+            if self._tick_n % 120 == 0 and not self.window.isVisible():
+                self._trim_memory()  # downloading with the window closed: give unused memory back
         except Exception:
             log.exception("tick failed")
 
@@ -203,6 +277,9 @@ class Controller:
             self.settings.save()
 
     def notify(self, title, text):
+        if self.agent_mode:
+            agentlink.notify(i18n.tr(title), i18n.tr(text))
+            return
         if self.tray:
             self.tray.showMessage(i18n.tr(title), i18n.tr(text), icons.logo_icon(), 5000)
 
@@ -359,8 +436,9 @@ class Controller:
         self.show_window()
 
     # ------------------------------------------------------ browser API
-    def ping_info(self):
-        self._ext_last_seen = time.time()
+    def ping_info(self, touch=True):
+        if touch:
+            self._ext_last_seen = time.time()
         s = self.settings
         return {
             "ok": True,
@@ -394,7 +472,7 @@ class Controller:
             page_url=data.get("pageUrl") or "",
             kind=kind,
             size=int(data.get("size") or -1),
-            from_browser=True,
+            from_browser=data.get("source") != "clipboard",
             alt=data.get("alt") or [],
         )
 
@@ -562,8 +640,15 @@ class Controller:
         self._sync_autostart()
         if port_changed:
             self.server.stop()
-            self.server = ApiServer(self, int(self.settings.get("server_port")))
+            if self.agent_mode:
+                # the agent listens on the old port: write the new one, restart the agent
+                self._write_agent_state()
+                agentlink.exit_agent()
+                time.sleep(0.5)
+                agentlink.start()
+            self.server = ApiServer(self, self._api_port())
             self.server.start()
+        self._write_agent_state()
         if theme_changed:
             QTimer.singleShot(0, self._rebuild_ui)
 
@@ -731,7 +816,9 @@ class Controller:
             except FileNotFoundError:
                 pass
             if self.settings.get("start_with_windows") and getattr(sys, "frozen", False):
-                winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, f'"{sys.executable}" --minimized')
+                agent = agentlink.agent_exe()
+                cmd = f'"{agent}"' if agent else f'"{sys.executable}" --minimized'  # the tiny agent if we have it
+                winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, cmd)
             else:
                 try:
                     winreg.DeleteValue(key, APP_NAME)
@@ -747,12 +834,19 @@ class Controller:
         msg = (msg or "").strip()
         if msg == "noop":
             return
+        if msg == "addurl":
+            self.show_window()
+            QTimer.singleShot(0, self.add_url)
+            return
+        if msg == "quit":
+            self.quit(force=True)
+            return
         if msg and looks_like_url(msg):
             self.new_download(msg)
         else:
             self.show_window()
 
-    def quit(self, force=False):
+    def quit(self, force=False, exit_agent=False):
         active = self.manager.active_count()
         if active and not force:
             return
@@ -761,6 +855,8 @@ class Controller:
                                      f"{active} download(s) are running. They will be paused and can be resumed later.\n\nExit QDM?")
             if r != QMessageBox.Yes:
                 return
+        if exit_agent and self.agent_mode:
+            agentlink.exit_agent()  # "Exit" means the tray icon goes away too
         self.quitting = True
         self.timer.stop()
         self._awake_on = False
@@ -777,6 +873,10 @@ class Controller:
         except Exception:
             pass
         self.manager.shutdown()
+        try:
+            self._write_agent_state()
+        except Exception:
+            pass
         self.server.stop()
         if self.tray:
             self.tray.hide()

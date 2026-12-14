@@ -40,7 +40,7 @@ def main():
         except Exception:
             pass
 
-    from PySide6.QtCore import Qt
+    from PySide6.QtCore import Qt, QTimer
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtNetwork import QLocalServer, QLocalSocket
     from PySide6.QtWidgets import QApplication
@@ -58,7 +58,9 @@ def main():
     sock = QLocalSocket()
     sock.connectToServer(key)
     if sock.waitForConnected(400):
-        sock.write((url or ("noop" if "--from-browser" in args else "show")).encode("utf-8"))
+        quiet = "--from-browser" in args or "--from-agent" in args
+        msg = url or ("addurl" if "--add-url" in args else ("noop" if quiet else "show"))
+        sock.write(msg.encode("utf-8"))
         sock.flush()
         sock.waitForBytesWritten(1000)
         sock.disconnectFromServer()
@@ -70,7 +72,7 @@ def main():
 
     from fastdm.app import Controller
 
-    ctl = Controller(app, start_hidden=minimized)
+    ctl = Controller(app, start_hidden=minimized, from_agent="--from-agent" in args)
     nativehost.register()
 
     QLocalServer.removeServer(key)
@@ -90,6 +92,8 @@ def main():
     server.newConnection.connect(on_conn)
     if url:
         ctl.new_download(url)
+    if "--add-url" in args:
+        QTimer.singleShot(300, ctl.add_url)
 
     def excepthook(t, v, tb):
         log.error("Unhandled error", exc_info=(t, v, tb))

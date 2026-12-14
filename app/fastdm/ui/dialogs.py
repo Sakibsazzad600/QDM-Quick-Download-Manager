@@ -208,6 +208,8 @@ class DownloadInfoDialog(BaseDialog):
         self.buttons.addWidget(self.start_btn)
 
         self._name_user = bool(item.filename)
+        if item.size and item.size > 0:  # the browser already told us: no need to wait for the check
+            self.size_pill.setText(human_size(item.size))
         self._update_badge()
         run_bg(self._probe, self._probed)
 
@@ -358,6 +360,9 @@ class MediaDialog(BaseDialog):
         self.start_btn = button("Download", "mdi6.download", "Primary", slot=self._now)
         self.buttons.addWidget(self.start_btn)
         self.qlist.currentRowChanged.connect(self._quality_changed)
+        self._user_picked = False
+        # show the usual qualities straight away; real sizes replace them when yt-dlp answers
+        self._fill(self._standard_options())
         self._load()
 
     def _load(self):
@@ -376,11 +381,7 @@ class MediaDialog(BaseDialog):
             self.retry.show()
             self.vtitle.setText(self.item.media_title or self.item.page_url or self.item.url)
             # still let the user pick an exact quality (yt-dlp picks the closest one)
-            opts = [{"key": "best", "label": "Best quality (auto)", "size": 0}]
-            for h, tag in ((2160, " 4K"), (1440, " 2K"), (1080, " HD"), (720, " HD"), (480, ""), (360, ""), (240, ""), (144, "")):
-                opts.append({"key": f"h{h}", "label": f"{h}p{tag}  (if available)", "size": 0})
-            opts += [{"key": "mp3", "label": "Audio only – MP3", "size": 0},
-                     {"key": "m4a", "label": "Audio only – M4A (original)", "size": 0}]
+            opts = self._standard_options()
             alt = self._alt_options()
             if alt:
                 self.subtitle_label.setText("Could not read this page – you can still save what the browser is playing.")
@@ -404,9 +405,19 @@ class MediaDialog(BaseDialog):
             self.playlist.setChecked(True)
             self.playlist.setText(f"Download the whole playlist ({info.get('entries', 0)} videos)")
         self.subs.setEnabled(True)
-        self._fill(info["options"] + self._alt_options())
+        keep = self._key()
+        self._fill(info["options"] + self._alt_options(), keep=keep if self._user_picked else None)
         if info.get("thumbnail"):
             run_bg(lambda u: requests.get(u, timeout=15).content, self._thumb, info["thumbnail"])
+
+    @staticmethod
+    def _standard_options():
+        opts = [{"key": "best", "label": "Best quality (auto)", "size": 0}]
+        for h, tag in ((2160, " 4K"), (1440, " 2K"), (1080, " HD"), (720, " HD"), (480, ""), (360, ""), (240, ""), (144, "")):
+            opts.append({"key": f"h{h}", "label": f"{h}p{tag}  (if available)", "size": 0})
+        opts += [{"key": "mp3", "label": "Audio only – MP3", "size": 0},
+                 {"key": "m4a", "label": "Audio only – M4A (original)", "size": 0}]
+        return opts
 
     def _alt_options(self):
         """Streams the extension saw the browser play (stories, players yt-dlp can't read)."""
@@ -425,9 +436,10 @@ class MediaDialog(BaseDialog):
         if pm.loadFromData(data):
             self.thumb.setPixmap(pm.scaled(176, 99, Qt.KeepAspectRatioByExpanding, Qt.SmoothTransformation).copy(0, 0, 176, 99))
 
-    def _fill(self, options):
+    def _fill(self, options, keep=None):
+        self._filling = True
         self.qlist.clear()
-        default = self.ctl.settings.get("video_default_quality") or "best"
+        default = keep or self.ctl.settings.get("video_default_quality") or "best"
         sel = 0
         for i, o in enumerate(options):
             ic = "mdi6.web" if o["key"].startswith("alt:") else "mdi6.music-note" if o["key"] in ("mp3", "m4a") else ("mdi6.star-four-points-outline" if o["key"] == "best" else "mdi6.video-outline")
@@ -438,9 +450,19 @@ class MediaDialog(BaseDialog):
             self.qlist.addItem(li)
             if o["key"] == default:
                 sel = i
+        if keep and options and options[sel]["key"] != keep and keep.startswith("h") and keep[1:].isdigit():
+            # that exact quality is not there: take the closest lower one
+            want = int(keep[1:])
+            hs = [(int(o["key"][1:]), i) for i, o in enumerate(options)
+                  if o["key"].startswith("h") and o["key"][1:].isdigit() and int(o["key"][1:]) <= want]
+            if hs:
+                sel = max(hs)[1]
         self.qlist.setCurrentRow(sel)
+        self._filling = False
 
     def _quality_changed(self, row):
+        if not getattr(self, "_filling", False):
+            self._user_picked = True
         key = self._key()
         if not self.name.isModified():
             title = (self.info or {}).get("title") or self.item.media_title or "video"
@@ -1127,7 +1149,7 @@ class UpdateDialog(BaseDialog):
         self.status.setText("Installing… QDM will restart.")
         try:
             updater.run_installer(path)
-            self.ctl.quit(force=True)
+            self.ctl.quit(force=True, exit_agent=True)
         except Exception as e:
             self.status.setText(str(e))
             self.go.setEnabled(True)

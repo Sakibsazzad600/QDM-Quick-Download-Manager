@@ -15,7 +15,7 @@ import subprocess
 import threading
 import time
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from . import models as M
 from .config import DOWNLOADS_FILE, IS_WINDOWS, Settings, category_for
@@ -345,6 +345,35 @@ class DownloadManager:
                 q["running"] = False
                 Listeners.fire(self.on.queue_done, q)
 
+    @staticmethod
+    def _starts_on(sc: dict, day: datetime) -> bool:
+        return sc.get("mode") == "once" and sc.get("date") == day.strftime("%Y-%m-%d") or (
+            sc.get("mode") == "daily" and day.weekday() in (sc.get("days") or []))
+
+    def next_schedule_start(self) -> int:
+        """Epoch seconds of the next scheduled queue start (0 = none). QDMAgent wakes QDM for it."""
+        now = datetime.now()
+        best = 0
+        for q in self.queues:
+            sc = q.get("schedule") or {}
+            if not sc.get("enabled") or not sc.get("start_time"):
+                continue
+            try:
+                hh, mm = (int(x) for x in sc["start_time"].split(":"))
+            except (ValueError, AttributeError):
+                continue
+            for d in range(0, 8):
+                day = now + timedelta(days=d)
+                at = day.replace(hour=hh, minute=mm, second=0, microsecond=0)
+                if at < now - timedelta(minutes=2) or not self._starts_on(sc, day):
+                    continue
+                if q.get("last_auto_start") == at.strftime("%Y-%m-%d %H:%M"):
+                    continue
+                t = int(at.timestamp())
+                best = t if not best else min(best, t)
+                break
+        return best
+
     def _check_schedule(self):
         now = datetime.now()
         minute = now.strftime("%Y-%m-%d %H:%M")
@@ -352,17 +381,20 @@ class DownloadManager:
             return
         self._last_sched_minute = minute
         hm = now.strftime("%H:%M")
-        today = now.strftime("%Y-%m-%d")
         for q in self.queues:
             sc = q.get("schedule") or {}
             if not sc.get("enabled"):
                 continue
-            day_ok = sc.get("mode") == "once" and sc.get("date") == today or (
-                sc.get("mode") == "daily" and now.weekday() in (sc.get("days") or []))
-            if day_ok and sc.get("start_time") == hm and q.get("last_auto_start") != minute:
-                q["last_auto_start"] = minute
-                log.info("scheduler: starting %s", q["name"])
-                self.start_queue(q["id"], sc.get("retry_failed", True))
+            # also catch a start time from the last 2 minutes (QDM may just have been woken by the agent)
+            for back in (0, 1, 2):
+                t = now - timedelta(minutes=back)
+                tm = t.strftime("%Y-%m-%d %H:%M")
+                if (self._starts_on(sc, t) and sc.get("start_time") == t.strftime("%H:%M")
+                        and q.get("last_auto_start") != tm):
+                    q["last_auto_start"] = tm
+                    log.info("scheduler: starting %s", q["name"])
+                    self.start_queue(q["id"], sc.get("retry_failed", True))
+                    break
             if sc.get("stop_enabled") and sc.get("stop_time") == hm and q.get("last_auto_stop") != minute:
                 q["last_auto_stop"] = minute
                 if q.get("running"):
