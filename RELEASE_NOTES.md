@@ -1,5 +1,10 @@
 ## QDM – Quick Download Manager
 
+### What's new in 1.2.1
+- Fixed: **Check for updates** no longer fails with "403 rate limit exceeded". If GitHub's API is busy, QDM checks the release page instead and tells you when you already have the latest version.
+- Clearer message when GitHub really can't be reached.
+- Fixed: after adding the extension (or opening the browser), old downloads from the browser's history no longer pop up in QDM. Only downloads you start now are caught.
+
 ### What's new in 1.2.0
 - **Much lighter in the background.** A tiny helper, *QDM Agent*, now keeps the tray icon, catches downloads from the browser and the clipboard, and wakes QDM for scheduled queues. QDM itself only runs while there is work and closes itself one minute after the window is closed and nothing is downloading.
 - File and video windows open straight away: the size from the browser is shown at once, and the usual video qualities are listed immediately (real sizes fill in when ready).

@@ -203,12 +203,24 @@ function excluded(url, list) {
 }
 
 // --------------------------------------------------------- capture downloads
+// Only a download the user just started counts. When the extension is added
+// or the browser starts, old downloads from history (finished, failed or
+// resumed) can be reported again; those must never pop up in QDM.
+const FRESH_MS = 30000;
+function isFreshDownload(item, now = Date.now()) {
+  if (item.state && item.state !== "in_progress") return false;
+  if (item.exists === false && item.state === "complete") return false;
+  const t = Date.parse(item.startTime || "");
+  if (Number.isFinite(t) && now - t > FRESH_MS) return false;
+  return true;
+}
 api.downloads.onCreated.addListener(async (item) => {
   await init();
   if (!settings.enabled || Date.now() < bypassUntil) return;
   const url = item.finalUrl || item.url || "";
   if (!/^https?:/i.test(url)) return; // blob:, data:, file: stay in the browser
   if (item.byExtensionId && item.byExtensionId === api.runtime.id) return;
+  if (!isFreshDownload(item)) return; // old history entries the browser re-reports
   let info = await ping();
   let paused = false;
   if (!info) {
