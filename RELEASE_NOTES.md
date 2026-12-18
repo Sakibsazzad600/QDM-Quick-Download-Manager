@@ -1,5 +1,10 @@
 ## QDM – Quick Download Manager
 
+### What's new in 1.2.2
+- Fixed: when you click a download, only QDM's window opens now. Chrome's own "Save As" box no longer appears next to it, even if "Ask where to save each file" is turned on in Chrome.
+- QDM now gets the file's real name from the website (for example `CINEFREAK.TOP - Movie (2026) 1080p.mkv` instead of a name made from the link).
+- Old downloads from the browser's history still never pop up in QDM.
+
 ### What's new in 1.2.1
 - Fixed: **Check for updates** no longer fails with "403 rate limit exceeded". If GitHub's API is busy, QDM checks the release page instead and tells you when you already have the latest version.
 - Clearer message when GitHub really can't be reached.

@@ -203,56 +203,84 @@ function excluded(url, list) {
 }
 
 // --------------------------------------------------------- capture downloads
-// Only a download the user just started counts. When the extension is added
-// or the browser starts, old downloads from history (finished, failed or
-// resumed) can be reported again; those must never pop up in QDM.
-const FRESH_MS = 30000;
-function isFreshDownload(item, now = Date.now()) {
-  if (item.state && item.state !== "in_progress") return false;
-  if (item.exists === false && item.state === "complete") return false;
-  const t = Date.parse(item.startTime || "");
-  if (Number.isFinite(t) && now - t > FRESH_MS) return false;
-  return true;
-}
-api.downloads.onCreated.addListener(async (item) => {
+// Chromium: take the download in onDeterminingFilename. Chrome asks this
+// before it opens its own "Save As" box, so that box never shows for files
+// QDM takes, the real file name (from the server) is known, and old
+// downloads from the browser's history never come here.
+// Firefox has no such event, so it keeps using onCreated.
+const CAN_HOLD = !!(api.downloads.onDeterminingFilename && !IS_FIREFOX);
+
+// Decide whether QDM takes this download. Returns the details to send, or null.
+async function wantDownload(item, beforeStart) {
   await init();
-  if (!settings.enabled || Date.now() < bypassUntil) return;
+  if (!settings.enabled || Date.now() < bypassUntil) return null;
   const url = item.finalUrl || item.url || "";
-  if (!/^https?:/i.test(url)) return; // blob:, data:, file: stay in the browser
-  if (item.byExtensionId && item.byExtensionId === api.runtime.id) return;
-  if (!isFreshDownload(item)) return; // old history entries the browser re-reports
-  let info = await ping();
-  let paused = false;
-  if (!info) {
-    // app closed: hold the browser download, start QDM, then decide
-    try { await api.downloads.pause(item.id); paused = true; } catch (e) { /* ignore */ }
-    info = await ensureApp(15000);
-  }
-  const giveBack = () => { if (paused) api.downloads.resume(item.id).catch?.(() => {}); };
-  if (!info || !info.capture) return giveBack();
-  if (excluded(url, info.excluded) || excluded(item.referrer || "", info.excluded)) return giveBack();
+  if (!/^https?:/i.test(url)) return null; // blob:, data:, file: stay in the browser
+  if (item.byExtensionId && item.byExtensionId === api.runtime.id) return null;
+  const info = (await ping()) || (await beforeStart());
+  if (!info || !info.capture) return null;
+  if (excluded(url, info.excluded) || excluded(item.referrer || "", info.excluded)) return null;
   const name = baseName(item.filename) || fileFromUrl(url);
   const ext = extOf(name);
   const mime = (item.mime || "").toLowerCase();
   const exts = info.exts || [];
   const take = ext ? exts.includes(ext) : (mime && !mime.startsWith("text/") && !mime.includes("html") && !mime.includes("json"));
-  if (!take) return giveBack();
+  if (!take) return null;
+  return {
+    url, filename: ext ? name : "", referer: item.referrer || "", pageUrl: item.referrer || "",
+    size: item.totalBytes > 0 ? item.totalBytes : item.fileSize || -1, mime, kind: "file",
+  };
+}
+
+async function handOver(item, d) {
   try {
     await api.downloads.cancel(item.id);
   } catch (e) {
-    return;
+    return false;
   }
   api.downloads.erase({ id: item.id }).catch?.(() => {});
-  const ok = await sendDownload({
-    url, filename: ext ? name : "", referer: item.referrer || "", pageUrl: item.referrer || "",
-    size: item.totalBytes > 0 ? item.totalBytes : item.fileSize || -1, mime, kind: "file",
-  });
+  const ok = await sendDownload(d);
   if (!ok) {
     // QDM went away – let the browser do it after all.
     bypassUntil = Date.now() + 4000;
-    api.downloads.download({ url });
+    api.downloads.download({ url: d.url });
   }
-});
+  return true;
+}
+
+if (CAN_HOLD) {
+  api.downloads.onDeterminingFilename.addListener((item, suggest) => {
+    let answered = false;
+    const letBrowser = () => {
+      if (answered) return;
+      answered = true;
+      try { suggest(); } catch (e) { /* already decided */ }
+    };
+    (async () => {
+      try {
+        // While we wait here Chrome holds the download: no Save As box yet.
+        const d = await wantDownload(item, () => ensureApp(15000));
+        if (d && (await handOver(item, d))) {
+          answered = true; // cancelled; the browser does nothing more
+          return;
+        }
+      } catch (e) { /* fall through */ }
+      letBrowser();
+    })();
+    return true; // we answer later
+  });
+} else {
+  api.downloads.onCreated.addListener(async (item) => {
+    let paused = false;
+    const d = await wantDownload(item, async () => {
+      // app closed: hold the browser download, start QDM, then decide
+      try { await api.downloads.pause(item.id); paused = true; } catch (e) { /* ignore */ }
+      return ensureApp(15000);
+    });
+    if (d && (await handOver(item, d))) return;
+    if (paused) api.downloads.resume(item.id).catch?.(() => {});
+  });
+}
 
 // ------------------------------------------------------------ context menus
 function makeMenus() {

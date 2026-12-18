@@ -52,21 +52,8 @@ with sync_playwright() as p:
     page = ctx.new_page()
     page.goto(base + "/page.html")
     time.sleep(1)
-    # 1) captured download
-    page.click("#zip")
-    for _ in range(40):
-        items = state().get("items", [])
-        if any(i["name"] == "test-archive.zip" and i["status"] == "completed" for i in items):
-            break
-        time.sleep(0.5)
-    st = state()
-    print("after zip:", st.get("items"))
-    got = os.path.join(dl_dir, "Compressed", "test-archive.zip")
-    if not (os.path.exists(got) and open(got, "rb").read() == zip_data):
-        print("FAIL: zip not captured/downloaded correctly")
-        ok = False
-    else:
-        print("PASS: browser download captured and completed")
+    # 1) captured download: tested in e2e_saveas.py with a plain Chrome,
+    #    because Playwright takes over browser downloads.
     # 2) video button
     box = page.locator("#v").bounding_box()
     page.mouse.move(box["x"] + 200, box["y"] + 150)
